@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}Centre d'Alertes - École Excellence{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stats-bar {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 2rem;
+    }
+    .stat-box {
+        background: white;
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+        flex: 1;
+        min-width: 200px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+    }
+    .alert-item {
+        background: white;
+        border-radius: 0.75rem;
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+        border-left: 4px solid;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        transition: transform 0.2s;
+    }
+    .alert-item:hover {
+        transform: translateX(4px);
+    }
+    .alert-item.high { border-color: #ef4444; background: linear-gradient(90deg, #fef2f2 0%, white 50px); }
+    .alert-item.medium { border-color: #f59e0b; background: linear-gradient(90deg, #fffbeb 0%, white 50px); }
+    .alert-item.low { border-color: #64748b; background: linear-gradient(90deg, #f8fafc 0%, white 50px); }
+    
+    .priority-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 1rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+    .badge-high { background: #fee; color: #dc2626; }
+    .badge-medium { background: #fef3cd; color: #d97706; }
+    .badge-low { background: #f1f5f9; color: #64748b; }
+    
+    .category-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.35rem 0.85rem;
+        border-radius: 0.5rem;
+        font-size: 0.85rem;
+        font-weight: 500;
+        background: #e0e7ff;
+        color: #4f46e5;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-4" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; padding: 2rem; border-radius: 1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <h1><i class="fas fa-bell"></i> Centre d'Alertes</h1>
+                <p style="opacity: 0.9; margin: 0;">Surveillance active et alertes prioritaires</p>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+                <a href="{% url 'analytics:export_report' 'alerts' %}" class="btn btn-light">
+                    <i class="fas fa-download"></i> Exporter
+                </a>
+                <a href="{% url 'analytics:dashboard' %}" class="btn btn-light">
+                    <i class="fas fa-arrow-left"></i> Retour
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistiques -->
+    <div class="stats-bar">
+        <div class="stat-box" style="border-top: 3px solid #ef4444;">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <i class="fas fa-exclamation-circle" style="font-size: 2.5rem; color: #ef4444;"></i>
+                <div>
+                    <h3 style="margin: 0; font-size: 2rem; color: #ef4444;">{{ stats.high }}</h3>
+                    <p style="margin: 0; color: #64748b; font-size: 0.9rem;">Priorité Élevée</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="stat-box" style="border-top: 3px solid #f59e0b;">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <i class="fas fa-exclamation-triangle" style="font-size: 2.5rem; color: #f59e0b;"></i>
+                <div>
+                    <h3 style="margin: 0; font-size: 2rem; color: #f59e0b;">{{ stats.medium }}</h3>
+                    <p style="margin: 0; color: #64748b; font-size: 0.9rem;">Priorité Moyenne</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="stat-box" style="border-top: 3px solid #6366f1;">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <i class="fas fa-list" style="font-size: 2.5rem; color: #6366f1;"></i>
+                <div>
+                    <h3 style="margin: 0; font-size: 2rem; color: #6366f1;">{{ stats.total }}</h3>
+                    <p style="margin: 0; color: #64748b; font-size: 0.9rem;">Total Alertes</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtres par catégorie -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+                <strong style="color: #1e293b;">Catégories:</strong>
+                {% for category, count in stats.categories.items %}
+                <span class="category-badge">
+                    <i class="fas fa-{% if category == 'Présence' %}user-clock{% elif category == 'Académique' %}book{% else %}building{% endif %}"></i>
+                    {{ category }} ({{ count }})
+                </span>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Liste des Alertes -->
+    <div class="card">
+        <h3 class="card-title"><i class="fas fa-tasks"></i> Alertes Actives ({{ stats.total }})</h3>
+        <div class="card-body">
+            {% if alerts %}
+                {% for alert in alerts %}
+                <div class="alert-item {{ alert.priority }}">
+                    <div style="display: flex; justify-content: space-between; align-items: start; gap: 1rem; flex-wrap: wrap;">
+                        <div style="flex: 1; min-width: 250px;">
+                            <div style="margin-bottom: 0.5rem;">
+                                <span class="priority-badge badge-{{ alert.priority }}">
+                                    {{ alert.priority|upper }}
+                                </span>
+                                <span class="category-badge" style="margin-left: 0.5rem;">
+                                    {{ alert.category }}
+                                </span>
+                            </div>
+                            <h4 style="margin: 0.5rem 0; color: #1e293b; font-size: 1.1rem;">
+                                <i class="fas fa-user-circle" style="color: #64748b;"></i>
+                                {{ alert.student }}
+                            </h4>
+                            <p style="margin: 0.5rem 0; color: #475569;">{{ alert.message }}</p>
+                            <div style="background: rgba(99, 102, 241, 0.1); padding: 0.75rem; border-radius: 0.5rem; margin-top: 0.75rem;">
+                                <strong style="color: #4f46e5;">
+                                    <i class="fas fa-lightbulb"></i> Action:
+                                </strong>
+                                <span style="color: #1e293b;">{{ alert.action }}</span>
+                            </div>
+                        </div>
+                        <div style="text-align: right; color: #94a3b8; font-size: 0.85rem;">
+                            <i class="fas fa-calendar"></i> {{ alert.date|date:"d/m/Y" }}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                {% if stats.total > 50 %}
+                <div style="text-align: center; padding: 2rem; background: #f8f9fa; border-radius: 0.75rem;">
+                    <p style="margin: 0; color: #64748b;">
+                        <i class="fas fa-info-circle"></i>
+                        Affichage limité aux 50 alertes les plus critiques.
+                        Total: {{ stats.total }} alertes actives.
+                    </p>
+                </div>
+                {% endif %}
+            {% else %}
+                <div style="text-align: center; padding: 3rem;">
+                    <i class="fas fa-check-circle" style="font-size: 3rem; color: #10b981; margin-bottom: 1rem;"></i>
+                    <h3 style="color: #10b981;">Aucune alerte active</h3>
+                    <p style="color: #64748b;">Tous les indicateurs sont dans les normes.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

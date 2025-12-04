@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Nouvelle Annonce{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'communication:notice_list' %}"><i class="fas fa-bullhorn"></i> Tableau d'Affichage</a>
+    <span>/</span>
+    <span>Créer</span>
+</div>
+
+<div class="form-container">
+    <div class="card">
+        <h1><i class="fas fa-pen"></i> Publier une Annonce</h1>
+        
+        <form method="post" class="form">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="title">Titre *</label>
+                <input type="text" name="title" id="title" class="form-control" placeholder="Titre de l'annonce" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="priority">Priorité *</label>
+                <select name="priority" id="priority" class="form-control" required>
+                    {% for key, value in priorities %}
+                    <option value="{{ key }}" {% if key == 'normal' %}selected{% endif %}>{{ value }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="content">Contenu *</label>
+                <textarea name="content" id="content" class="form-control" rows="8" placeholder="Écrivez votre annonce ici..." required></textarea>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fas fa-paper-plane"></i> Publier
+                </button>
+                <a href="{% url 'communication:notice_list' %}" class="btn btn-outline">
+                    <i class="fas fa-times"></i> Annuler
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.form-container { max-width: 700px; margin: 0 auto; }
+.form-group { margin-bottom: 1.5rem; }
+.form-control { width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 4px; font-size: 1rem; }
+.form-actions { display: flex; gap: 1rem; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #eee; }
+</style>
+{% endblock %}

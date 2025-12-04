@@ -1,0 +1,294 @@
+{% extends 'base.html' %}
+
+{% block title %}Saisie des Notes - {{ subject.subject_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'assessment:assessment_list' %}"><i class="fas fa-clipboard-list"></i> Évaluations</a>
+    <span>/</span>
+    <span>Saisie des Notes</span>
+</div>
+
+<div class="page-header">
+    <h1><i class="fas fa-edit"></i> Saisie des Notes</h1>
+</div>
+
+<!-- Assessment Info -->
+<div class="card" style="margin-bottom: 2rem;">
+    <div class="info-grid">
+        <div class="info-item">
+            <label>Matière</label>
+            <p><strong>{{ subject.subject_name }}</strong> ({{ subject.subject_code }})</p>
+        </div>
+        <div class="info-item">
+            <label>Type</label>
+            <p><span class="badge badge-type">{{ assessment_type_display }}</span></p>
+        </div>
+        <div class="info-item">
+            <label>Trimestre</label>
+            <p>{{ term_display }}</p>
+        </div>
+        <div class="info-item">
+            <label>Date</label>
+            <p>{{ date_conducted }}</p>
+        </div>
+        <div class="info-item">
+            <label>Note Maximale</label>
+            <p><strong>{{ maximum_marks }}</strong></p>
+        </div>
+        <div class="info-item">
+            <label>Enseignant(s)</label>
+            <p>
+                {% for teacher in subject_teachers %}
+                <span class="badge" style="background: #e3f2fd; color: #1976d2; margin-right: 0.25rem;">{{ teacher.user_profile.user.get_full_name }}</span>
+                {% endfor %}
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Grades Form -->
+<form method="post" id="gradesForm">
+    {% csrf_token %}
+    <input type="hidden" name="subject_id" value="{{ subject.id }}">
+    <input type="hidden" name="assessment_type" value="{{ assessment_type }}">
+    <input type="hidden" name="term" value="{{ term }}">
+    <input type="hidden" name="date_conducted" value="{{ date_conducted }}">
+    
+    <div class="card">
+        <div class="card-header-actions">
+            <h2><i class="fas fa-users"></i> Liste des Étudiants</h2>
+            <div class="actions">
+                <button type="button" class="btn btn-sm btn-outline" onclick="fillRandom()">
+                    <i class="fas fa-magic"></i> Remplir (Test)
+                </button>
+            </div>
+        </div>
+        
+        <div class="table-responsive">
+            <table class="grades-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Étudiant</th>
+                        <th>Note (sur {{ maximum_marks }})</th>
+                        <th>Pourcentage</th>
+                        <th>Grade</th>
+                        <th>Remarques</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for assessment in assessments %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>
+                            <strong>{{ assessment.student.get_full_name }}</strong><br>
+                            <small class="text-muted">{{ assessment.student.user_profile.user.email }}</small>
+                        </td>
+                        <td>
+                            <input type="number" name="marks_{{ assessment.student.id }}" 
+                                   class="form-control marks-input" 
+                                   value="{{ assessment.marks_obtained|stringformat:'f' }}" 
+                                   min="0" max="{{ maximum_marks }}" step="0.01"
+                                   data-max="{{ maximum_marks }}"
+                                   required>
+                        </td>
+                        <td>
+                            <span class="percentage-display">-</span>
+                        </td>
+                        <td>
+                            <span class="grade-display">-</span>
+                        </td>
+                        <td>
+                            <input type="text" name="remarks_{{ assessment.student.id }}" 
+                                   class="form-control form-control-sm" 
+                                   value="{{ assessment.remarks }}" 
+                                   placeholder="Remarques...">
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg">
+                <i class="fas fa-save"></i> Enregistrer les Notes
+            </button>
+            <a href="{% url 'assessment:assessment_list' %}" class="btn btn-outline">
+                <i class="fas fa-times"></i> Annuler
+            </a>
+        </div>
+    </div>
+</form>
+
+<style>
+.breadcrumb {
+    margin-bottom: 1.5rem;
+    color: #666;
+}
+
+.breadcrumb a {
+    color: #2196F3;
+    text-decoration: none;
+}
+
+.breadcrumb span {
+    margin: 0 0.5rem;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1.5rem;
+}
+
+.info-item label {
+    display: block;
+    font-size: 0.875rem;
+    color: #666;
+    margin-bottom: 0.25rem;
+}
+
+.info-item p {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.badge-type {
+    background: #e3f2fd;
+    color: #1976d2;
+    padding: 0.25rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.875rem;
+    text-transform: capitalize;
+}
+
+.card-header-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.grades-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.grades-table th {
+    background: #f5f5f5;
+    padding: 0.75rem;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 2px solid #ddd;
+}
+
+.grades-table td {
+    padding: 0.75rem;
+    border-bottom: 1px solid #eee;
+    vertical-align: middle;
+}
+
+.marks-input {
+    width: 100px;
+    font-weight: 600;
+}
+
+.percentage-display {
+    font-weight: 600;
+    color: #666;
+}
+
+.grade-display {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 0.875rem;
+}
+
+.grade-A-plus, .grade-A, .grade-A-minus { background: #e8f5e9; color: #2e7d32; }
+.grade-B-plus, .grade-B, .grade-B-minus { background: #e3f2fd; color: #1565c0; }
+.grade-C-plus, .grade-C { background: #fff3e0; color: #e65100; }
+.grade-D { background: #fff8e1; color: #fbc02d; }
+.grade-F { background: #ffebee; color: #c62828; }
+
+.form-actions {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #eee;
+    text-align: center;
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const inputs = document.querySelectorAll('.marks-input');
+    
+    inputs.forEach(input => {
+        // Calculate initial values
+        calculateGrade(input);
+        
+        // Add event listener
+        input.addEventListener('input', function() {
+            calculateGrade(this);
+        });
+    });
+});
+
+function calculateGrade(input) {
+    const marks = parseFloat(input.value);
+    const max = parseFloat(input.dataset.max);
+    const row = input.closest('tr');
+    const percentDisplay = row.querySelector('.percentage-display');
+    const gradeDisplay = row.querySelector('.grade-display');
+    
+    if (isNaN(marks)) {
+        percentDisplay.textContent = '-';
+        gradeDisplay.textContent = '-';
+        gradeDisplay.className = 'grade-display';
+        return;
+    }
+    
+    if (marks > max) {
+        input.classList.add('is-invalid');
+    } else {
+        input.classList.remove('is-invalid');
+    }
+    
+    const percentage = (marks / max) * 100;
+    percentDisplay.textContent = percentage.toFixed(1) + '%';
+    
+    let grade = 'F';
+    let gradeClass = 'grade-F';
+    
+    if (percentage >= 95) { grade = 'A+'; gradeClass = 'grade-A-plus'; }
+    else if (percentage >= 90) { grade = 'A'; gradeClass = 'grade-A'; }
+    else if (percentage >= 85) { grade = 'A-'; gradeClass = 'grade-A-minus'; }
+    else if (percentage >= 80) { grade = 'B+'; gradeClass = 'grade-B-plus'; }
+    else if (percentage >= 75) { grade = 'B'; gradeClass = 'grade-B'; }
+    else if (percentage >= 70) { grade = 'B-'; gradeClass = 'grade-B-minus'; }
+    else if (percentage >= 65) { grade = 'C+'; gradeClass = 'grade-C-plus'; }
+    else if (percentage >= 60) { grade = 'C'; gradeClass = 'grade-C'; }
+    else if (percentage >= 50) { grade = 'D'; gradeClass = 'grade-D'; }
+    
+    gradeDisplay.textContent = grade;
+    gradeDisplay.className = 'grade-display ' + gradeClass;
+}
+
+function fillRandom() {
+    const inputs = document.querySelectorAll('.marks-input');
+    inputs.forEach(input => {
+        const max = parseFloat(input.dataset.max);
+        // Random score between 50% and 100%
+        const randomScore = (Math.random() * (max * 0.5) + (max * 0.5)).toFixed(1);
+        input.value = randomScore;
+        calculateGrade(input);
+    });
+}
+</script>
+{% endblock %}

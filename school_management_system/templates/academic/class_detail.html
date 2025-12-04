@@ -1,0 +1,293 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ class.class_name }} - Détails{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'academic:class_list' %}"><i class="fas fa-chalkboard"></i> Classes</a>
+    <span>/</span>
+    <span>{{ class.class_name }} - Section {{ class.section }}</span>
+</div>
+
+<div class="page-header">
+    <h1>{{ class.class_name }} - Section {{ class.section }}</h1>
+    {% if user.profile.user_type == 'admin' or user.profile.user_type == 'teacher' %}
+    <div>
+        <a href="{% url 'academic:enrollment_create' %}" class="btn btn-primary">
+            <i class="fas fa-user-plus"></i> Inscrire un Étudiant
+        </a>
+        <a href="{% url 'academic:class_update' class.id %}" class="btn btn-secondary">
+            <i class="fas fa-edit"></i> Modifier la Classe
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Class Info Card -->
+<div class="card" style="margin-bottom: 2rem;">
+    <h2><i class="fas fa-info-circle"></i> Informations de la Classe</h2>
+    <div class="info-grid">
+        <div class="info-item">
+            <label><i class="fas fa-layer-group"></i> Niveau</label>
+            <p>{{ class.get_class_level_display }}</p>
+        </div>
+        <div class="info-item">
+            <label><i class="fas fa-chalkboard-teacher"></i> Enseignant Principal</label>
+            <p>{% if class.class_teacher %}{{ class.class_teacher.get_full_name }}{% else %}<em>Non assigné</em>{% endif %}</p>
+        </div>
+        <div class="info-item">
+            <label><i class="fas fa-door-open"></i> Salle de Classe</label>
+            <p>{{ class.classroom_number }}</p>
+        </div>
+        <div class="info-item">
+            <label><i class="fas fa-users"></i> Capacité</label>
+            <p>{{ student_count }} / {{ class.class_capacity }} étudiants</p>
+        </div>
+        <div class="info-item">
+            <label><i class="fas fa-calendar"></i> Année Académique</label>
+            <p>{{ class.academic_year }}</p>
+        </div>
+        <div class="info-item">
+            <label><i class="fas fa-clock"></i> Date de Création</label>
+            <p>{{ class.created_date|date:"d/m/Y" }}</p>
+        </div>
+    </div>
+</div>
+
+<!-- Enrolled Students -->
+<div class="card" style="margin-bottom: 2rem;">
+    <h2><i class="fas fa-users"></i> Étudiants Inscrits ({{ student_count }})</h2>
+    
+    {% if enrollments %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Nom Complet</th>
+                    <th>Email</th>
+                    <th>Date d'Inscription</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for enrollment in enrollments %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>
+                        <strong>{{ enrollment.student.get_full_name }}</strong>
+                    </td>
+                    <td>{{ enrollment.student.user_profile.user.email }}</td>
+                    <td>{{ enrollment.enrollment_date|date:"d/m/Y" }}</td>
+                    <td>
+                        <span class="badge {% if enrollment.is_active %}badge-success{% else %}badge-secondary{% endif %}">
+                            {% if enrollment.is_active %}Actif{% else %}Inactif{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <a href="{% url 'academic:student_classes' enrollment.student.id %}" class="btn btn-sm btn-outline">
+                            <i class="fas fa-eye"></i> Voir
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state-small">
+        <i class="fas fa-user-graduate"></i>
+        <p>Aucun étudiant inscrit dans cette classe.</p>
+        {% if user.profile.user_type == 'admin' or user.profile.user_type == 'teacher' %}
+        <a href="{% url 'academic:enrollment_create' %}" class="btn btn-sm btn-primary">
+            <i class="fas fa-user-plus"></i> Inscrire un Étudiant
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Timetable Preview -->
+{% if timetable_entries %}
+<div class="card">
+    <h2><i class="fas fa-calendar-alt"></i> Emploi du Temps</h2>
+    <div class="timetable-preview">
+        {% regroup timetable_entries by day as day_list %}
+        {% for day in day_list %}
+        <div class="timetable-day">
+            <h4>{{ day.grouper|title }}</h4>
+            <div class="timetable-periods">
+                {% for entry in day.list %}
+                <div class="timetable-period">
+                    <div class="period-time">
+                        <strong>Période {{ entry.period_number }}</strong>
+                        <span>{{ entry.start_time|time:"H:i" }} - {{ entry.end_time|time:"H:i" }}</span>
+                    </div>
+                    <div class="period-info">
+                        {% if entry.subject %}
+                        <p class="subject-name"><i class="fas fa-book"></i> {{ entry.subject.subject_name }}</p>
+                        {% if entry.teacher %}
+                        <p class="teacher-name"><i class="fas fa-user"></i> {{ entry.teacher.get_full_name }}</p>
+                        {% endif %}
+                        <p class="room-number"><i class="fas fa-door-open"></i> Salle {{ entry.room_number }}</p>
+                        {% else %}
+                        <p><em>{{ entry.get_period_type_display }}</em></p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<style>
+.breadcrumb {
+    margin-bottom: 1.5rem;
+    color: #666;
+}
+
+.breadcrumb a {
+    color: #2196F3;
+    text-decoration: none;
+}
+
+.breadcrumb span {
+    margin: 0 0.5rem;
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.page-header div {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+}
+
+.info-item label {
+    display: block;
+    font-weight: 600;
+    color: #666;
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+}
+
+.info-item p {
+    font-size: 1.1rem;
+    color: #333;
+    margin: 0;
+}
+
+.table-responsive {
+    overflow-x: auto;
+    margin-top: 1rem;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    background: #f5f5f5;
+    padding: 0.75rem;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 2px solid #ddd;
+}
+
+.data-table td {
+    padding: 0.75rem;
+    border-bottom: 1px solid #eee;
+}
+
+.data-table tbody tr:hover {
+    background: #f9f9f9;
+}
+
+.badge-success {
+    background: #e8f5e9;
+    color: #2e7d32;
+}
+
+.empty-state-small {
+    text-align: center;
+    padding: 2rem;
+    color: #999;
+}
+
+.empty-state-small i {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.timetable-preview {
+    margin-top: 1rem;
+}
+
+.timetable-day {
+    margin-bottom: 1.5rem;
+}
+
+.timetable-day h4 {
+    color: #2196F3;
+    margin-bottom: 0.75rem;
+}
+
+.timetable-periods {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.timetable-period {
+    display: flex;
+    gap: 1rem;
+    padding: 0.75rem;
+    background: #f9f9f9;
+    border-left: 3px solid #2196F3;
+    border-radius: 4px;
+}
+
+.period-time {
+    min-width: 150px;
+}
+
+.period-time strong {
+    display: block;
+    color: #333;
+}
+
+.period-time span {
+    font-size: 0.9rem;
+    color: #666;
+}
+
+.period-info p {
+    margin: 0.25rem 0;
+    font-size: 0.9rem;
+}
+
+.subject-name {
+    font-weight: 600;
+    color: #333;
+}
+
+.teacher-name, .room-number {
+    color: #666;
+}
+</style>
+{% endblock %}

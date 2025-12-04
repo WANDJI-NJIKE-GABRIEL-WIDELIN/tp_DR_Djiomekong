@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block title %}Tableau d'Affichage{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-bullhorn"></i> Tableau d'Affichage</h1>
+    {% if user.profile.user_type == 'admin' or user.profile.user_type == 'teacher' %}
+    <a href="{% url 'communication:create_notice' %}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Nouvelle Annonce
+    </a>
+    {% endif %}
+</div>
+
+<div class="notices-grid">
+    {% if notices %}
+        {% for notice in notices %}
+        <div class="card notice-card priority-{{ notice.priority }}">
+            <div class="notice-header">
+                <div class="notice-meta">
+                    <span class="badge badge-{{ notice.priority }}">{{ notice.get_priority_display }}</span>
+                    <span class="date"><i class="far fa-clock"></i> {{ notice.publish_date|date:"d M Y" }}</span>
+                </div>
+                <h3><a href="{% url 'communication:notice_detail' notice.id %}">{{ notice.title }}</a></h3>
+            </div>
+            <div class="notice-preview">
+                {{ notice.content|truncatewords:30|linebreaks }}
+            </div>
+            <div class="notice-footer">
+                <span class="author"><i class="fas fa-user-circle"></i> {{ notice.author.get_full_name }}</span>
+                <a href="{% url 'communication:notice_detail' notice.id %}" class="read-more">Lire la suite <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <i class="fas fa-bullhorn fa-3x"></i>
+            <p>Aucune annonce pour le moment.</p>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.notices-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.5rem;
+}
+
+.notice-card {
+    display: flex;
+    flex-direction: column;
+    border-left: 4px solid #ddd;
+    transition: transform 0.2s;
+}
+
+.notice-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.priority-high, .priority-urgent { border-left-color: #f44336; }
+.priority-normal { border-left-color: #2196F3; }
+.priority-low { border-left-color: #4caf50; }
+
+.notice-header {
+    margin-bottom: 1rem;
+}
+
+.notice-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+    font-size: 0.85rem;
+    color: #666;
+}
+
+.badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+}
+
+.badge-urgent, .badge-high { background: #ffebee; color: #c62828; }
+.badge-normal { background: #e3f2fd; color: #1565c0; }
+.badge-low { background: #e8f5e9; color: #2e7d32; }
+
+.notice-header h3 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.notice-header h3 a {
+    color: #333;
+    text-decoration: none;
+}
+
+.notice-preview {
+    color: #555;
+    flex: 1;
+    margin-bottom: 1rem;
+}
+
+.notice-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 1rem;
+    border-top: 1px solid #eee;
+    font-size: 0.9rem;
+}
+
+.author {
+    color: #666;
+}
+
+.read-more {
+    color: #2196F3;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 3rem;
+    color: #999;
+    background: white;
+    border-radius: 8px;
+}
+
+.empty-state i {
+    margin-bottom: 1rem;
+    color: #ddd;
+}
+</style>
+{% endblock %}

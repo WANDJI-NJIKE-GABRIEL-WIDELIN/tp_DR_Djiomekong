@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics Prédictive - École Excellence{% endblock %}
+
+{% block extra_css %}
+<style>
+    .prediction-card {
+        background: white;
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        border-left: 4px solid;
+    }
+    .prediction-card.success { border-color: #10b981; }
+    .prediction-card.warning { border-color: #f59e0b; }
+    .prediction-card.danger { border-color: #ef4444; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-4" style="background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%); color: white; padding: 2rem; border-radius: 1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <h1><i class="fas fa-crystal-ball"></i> Analytics Prédictive</h1>
+                <p style="opacity: 0.9; margin: 0;">Prévisions et tendances basées sur l'intelligence artificielle</p>
+            </div>
+            <a href="{% url 'analytics:dashboard' %}" class="btn btn-light">
+                <i class="fas fa-arrow-left"></i> Retour
+            </a>
+        </div>
+    </div>
+
+    <!-- Prédictions -->
+    {% if predictions %}
+    <div class="card mb-4">
+        <h3 class="card-title"><i class="fas fa-lightbulb"></i> Insights Prédictifs</h3>
+        <div class="card-body">
+            {% for pred in predictions %}
+            <div class="prediction-card {{ pred.type }}">
+                <div style="display: flex; align-items: start; gap: 1rem;">
+                    <i class="fas fa-{{ pred.icon }}" style="font-size: 2rem; opacity: 0.7;"></i>
+                    <div style="flex: 1;">
+                        <h4 style="margin: 0 0 0.5rem; color: #1e293b;">{{ pred.title }}</h4>
+                        <p style="margin: 0; color: #475569;">{{ pred.detail }}</p>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Graphiques Prédictifs -->
+    <div class="row mb-4">
+        <div class="col-12 col-lg-6 mb-4">
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-chart-line"></i> Prévision des Admissions</h3>
+                <div class="card-body">
+                    <canvas id="admissionForecast" height="300"></canvas>
+                    <div style="margin-top: 1rem; padding: 1rem; background: #f8f9fa; border-radius: 0.5rem;">
+                        <p style="margin: 0; color: #64748b; font-size: 0.9rem;">
+                            <i class="fas fa-info-circle"></i> 
+                            <strong>Zone bleue :</strong> Données historiques | 
+                            <strong>Zone verte :</strong> Prédictions
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-6 mb-4">
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-wave-square"></i> Tendance Présence</h3>
+                <div class="card-body">
+                    <canvas id="attendanceTrend" height="300"></canvas>
+                    <div style="margin-top: 1rem; padding: 1rem; background: #f8f9fa; border-radius: 0.5rem;">
+                        <p style="margin: 0; color: #64748b; font-size: 0.9rem;">
+                            <i class="fas fa-info-circle"></i> 
+                            <strong>Ligne bleue :</strong> Taux quotidien | 
+                            <strong>Ligne orange :</strong> Moyenne mobile (7 jours)
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    // Prévision admissions
+    const admissionCtx = document.getElementById('admissionForecast').getContext('2d');
+    const historicalMonths = {{ admission_months|safe }};
+    const historicalCounts = {{ admission_counts|safe }};
+    const predictedMonths = {{ predicted_months|safe }};
+    const predictedCounts = {{ predicted_counts|safe }};
+    
+    const allMonths = historicalMonths.concat(predictedMonths);
+    const historicalData = historicalCounts.concat(Array(predictedMonths.length).fill(null));
+    const predictedData = Array(historicalMonths.length).fill(null).concat(predictedCounts);
+    
+    new Chart(admissionCtx, {
+        type: 'line',
+        data: {
+            labels: allMonths,
+            datasets: [{
+                label: 'Historique',
+                data: historicalData,
+                borderColor: 'rgba(59, 130, 246, 1)',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4
+            }, {
+                label: 'Prédiction',
+                data: predictedData,
+                borderColor: 'rgba(16, 185, 129, 1)',
+                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                borderWidth: 3,
+                borderDash: [5, 5],
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom' }
+            },
+            scales: {
+                y: { beginAtZero: true }
+            }
+        }
+    });
+
+    // Tendance présence
+    const attendanceCtx = document.getElementById('attendanceTrend').getContext('2d');
+    const dates = {{ attendance_dates|safe }};
+    const rates = {{ attendance_rates|safe }};
+    const movingAvg = {{ moving_avg|safe }};
+    
+    new Chart(attendanceCtx, {
+        type: 'line',
+        data: {
+            labels: dates,
+            datasets: [{
+                label: 'Taux quotidien',
+                data: rates,
+                borderColor: 'rgba(99, 102, 241, 1)',
+                backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                borderWidth: 2,
+                pointRadius: 2,
+                fill: true
+            }, {
+                label: 'Moyenne mobile',
+                data: movingAvg,
+                borderColor: 'rgba(251, 146, 60, 1)',
+                backgroundColor: 'transparent',
+                borderWidth: 3,
+                pointRadius: 0,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom' }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: {
+                        callback: function(value) {
+                            return value + '%';
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block title %}Emprunts Actifs{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-list"></i> Emprunts Actifs</h1>
+    <div class="header-actions">
+        <a href="{% url 'library:issue_book' %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Nouvel Emprunt
+        </a>
+        <a href="{% url 'library:book_list' %}" class="btn btn-outline">
+            <i class="fas fa-book"></i> Catalogue
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    {% if issues %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Livre</th>
+                <th>Emprunteur</th>
+                <th>Date d'emprunt</th>
+                <th>Date de retour prévue</th>
+                <th>Statut</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for issue in issues %}
+            <tr class="{% if issue.is_overdue %}overdue-row{% endif %}">
+                <td>
+                    <strong><a href="{% url 'library:book_detail' issue.book.id %}">{{ issue.book.title }}</a></strong>
+                    <br><small>{{ issue.book.isbn }}</small>
+                </td>
+                <td>
+                    {{ issue.borrower.get_full_name }}
+                    <br><small class="text-muted">{{ issue.borrower.profile.get_user_type_display }}</small>
+                </td>
+                <td>{{ issue.issue_date|date:"d/m/Y" }}</td>
+                <td>
+                    {{ issue.due_date|date:"d/m/Y" }}
+                    {% if issue.is_overdue %}
+                    <br><span class="badge badge-danger">En retard</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <span class="badge badge-info">Actif</span>
+                </td>
+                <td>
+                    <a href="{% url 'library:return_book' issue.id %}" class="btn btn-sm btn-success">
+                        <i class="fas fa-undo"></i> Retourner
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-check-circle fa-3x"></i>
+        <p>Aucun emprunt actif pour le moment.</p>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+.header-actions { display: flex; gap: 0.5rem; }
+
+.table { width: 100%; border-collapse: collapse; }
+.table th, .table td { padding: 1rem; text-align: left; border-bottom: 1px solid #eee; }
+.table th { font-weight: 600; color: #555; background: #f9f9f9; }
+
+.overdue-row { background-color: #fff8e1; }
+.overdue-row td { color: #c62828; }
+
+.badge { padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+.badge-danger { background: #ffebee; color: #c62828; }
+.badge-info { background: #e3f2fd; color: #1565c0; }
+
+.text-muted { color: #888; font-size: 0.85rem; }
+
+.empty-state { text-align: center; padding: 3rem; color: #999; }
+.empty-state i { margin-bottom: 1rem; color: #ddd; }
+</style>
+{% endblock %}

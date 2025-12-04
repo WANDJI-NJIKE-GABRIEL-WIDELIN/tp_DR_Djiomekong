@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}Emprunter un Livre{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'library:book_list' %}"><i class="fas fa-book"></i> Bibliothèque</a>
+    <span>/</span>
+    <span>Emprunter</span>
+</div>
+
+<div class="form-container">
+    <div class="card">
+        <h1><i class="fas fa-hand-holding-book"></i> Emprunter un Livre</h1>
+        
+        <form method="post" class="form">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="user">Emprunteur *</label>
+                <select name="user" id="user" class="form-control" required>
+                    <option value="">Sélectionner un utilisateur</option>
+                    {% for user in users %}
+                    <option value="{{ user.id }}">{{ user.get_full_name }} ({{ user.profile.get_user_type_display }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="book">Livre *</label>
+                <select name="book" id="book" class="form-control" required>
+                    <option value="">Sélectionner un livre</option>
+                    {% for book in books %}
+                    <option value="{{ book.id }}" {% if request.GET.book == book.id|stringformat:"i" %}selected{% endif %}>
+                        {{ book.title }} ({{ book.available_copies }} disp.)
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="due_date">Date de retour prévue *</label>
+                <input type="date" name="due_date" id="due_date" class="form-control" value="{{ default_due_date|date:'Y-m-d' }}" required>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fas fa-check"></i> Valider l'emprunt
+                </button>
+                <a href="{% url 'library:active_issues' %}" class="btn btn-outline">
+                    <i class="fas fa-times"></i> Annuler
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.form-container { max-width: 600px; margin: 0 auto; }
+.form-group { margin-bottom: 1.5rem; }
+.form-control { width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 4px; font-size: 1rem; }
+.form-actions { display: flex; gap: 1rem; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #eee; }
+</style>
+{% endblock %}

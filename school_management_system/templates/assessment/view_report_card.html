@@ -1,0 +1,408 @@
+{% extends 'base.html' %}
+
+{% block title %}Bulletin - {{ report_card.student.get_full_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb no-print">
+    <a href="{% url 'assessment:report_card_list' %}"><i class="fas fa-file-alt"></i> Bulletins</a>
+    <span>/</span>
+    <span>{{ report_card.student.get_full_name }}</span>
+</div>
+
+<div class="page-header no-print">
+    <h1><i class="fas fa-eye"></i> Aperçu du Bulletin</h1>
+    <div class="actions">
+        <button onclick="window.print()" class="btn btn-secondary">
+            <i class="fas fa-print"></i> Imprimer
+        </button>
+        {% if not report_card.is_published and user.profile.user_type == 'teacher' or user.profile.user_type == 'admin' %}
+        <a href="{% url 'assessment:publish_report_card' report_card.id %}" class="btn btn-success">
+            <i class="fas fa-check"></i> Publier
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+{% if not report_card.is_published %}
+<div class="alert alert-warning no-print">
+    <i class="fas fa-exclamation-triangle"></i>
+    Ce bulletin est en mode brouillon. Il n'est pas encore visible par l'étudiant ou les parents.
+</div>
+{% endif %}
+
+<!-- Report Card Layout -->
+<div class="report-card-container">
+    <!-- Header -->
+    <div class="report-header">
+        <div class="school-logo">
+            <i class="fas fa-graduation-cap"></i>
+        </div>
+        <div class="school-info">
+            <h1>École Excellence</h1>
+            <p>123 Avenue de l'Éducation, Paris, France</p>
+            <p>Tél: +33 1 23 45 67 89 | Email: contact@ecole-excellence.fr</p>
+        </div>
+        <div class="report-title">
+            <h2>BULLETIN SCOLAIRE</h2>
+            <p>{{ report_card.academic_year }}</p>
+            <p class="term-badge">{{ report_card.get_term_display }}</p>
+        </div>
+    </div>
+    
+    <!-- Student Info -->
+    <div class="student-info-grid">
+        <div class="info-group">
+            <label>Nom de l'Étudiant:</label>
+            <span>{{ report_card.student.get_full_name }}</span>
+        </div>
+        <div class="info-group">
+            <label>Matricule:</label>
+            <span>{{ report_card.student.student_id|default:"-" }}</span>
+        </div>
+        <div class="info-group">
+            <label>Classe:</label>
+            <span>-</span> <!-- TODO: Add class to student model or context -->
+        </div>
+        <div class="info-group">
+            <label>Date d'émission:</label>
+            <span>{{ report_card.generated_date|date:"d/m/Y" }}</span>
+        </div>
+    </div>
+    
+    <!-- Grades Table -->
+    <table class="report-table">
+        <thead>
+            <tr>
+                <th>Matière</th>
+                <th>Enseignant</th>
+                <th>Note Totale</th>
+                <th>Pourcentage</th>
+                <th>Grade</th>
+                <th>Appréciation</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for subject_name, data in grades_by_subject.items %}
+            <tr>
+                <td class="subject-cell">{{ subject_name }}</td>
+                <td>
+                    {% for assessment in data.assessments|slice:":1" %}
+                        {% if assessment.subject.teachers.first %}
+                            {{ assessment.subject.teachers.first.get_full_name }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    {% endfor %}
+                </td>
+                <td>{{ data.total_marks|floatformat:1 }} / {{ data.total_maximum|floatformat:0 }}</td>
+                <td><strong>{{ data.percentage }}%</strong></td>
+                <td><span class="grade-badge {{ data.grade }}">{{ data.grade }}</span></td>
+                <td class="remarks-cell">
+                    {% for assessment in data.assessments %}
+                        {% if assessment.remarks %}
+                        <small>{{ assessment.get_assessment_type_display }}: {{ assessment.remarks }}</small><br>
+                        {% endif %}
+                    {% endfor %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <!-- Summary -->
+    <div class="report-summary">
+        <div class="summary-box">
+            <h3>Résultats Globaux</h3>
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <label>Total des Points</label>
+                    <span>{{ report_card.total_marks|floatformat:1 }}</span>
+                </div>
+                <div class="summary-item">
+                    <label>Moyenne Générale</label>
+                    <span class="highlight">{{ report_card.percentage }}%</span>
+                </div>
+                <div class="summary-item">
+                    <label>Grade Global</label>
+                    <span class="grade-badge large {{ report_card.overall_grade }}">{{ report_card.overall_grade }}</span>
+                </div>
+                <div class="summary-item">
+                    <label>Rang</label>
+                    <span>{{ report_card.class_position|default:"-" }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="remarks-box">
+            <h3>Remarques Générales</h3>
+            <p>{{ report_card.remarks|default:"Aucune remarque particulière." }}</p>
+        </div>
+    </div>
+    
+    <!-- Signatures -->
+    <div class="signatures">
+        <div class="signature-box">
+            <p>L'Enseignant Principal</p>
+            <div class="signature-line"></div>
+        </div>
+        <div class="signature-box">
+            <p>Le Directeur</p>
+            <div class="signature-line"></div>
+        </div>
+        <div class="signature-box">
+            <p>Les Parents</p>
+            <div class="signature-line"></div>
+        </div>
+    </div>
+    
+    <!-- Footer -->
+    <div class="report-footer">
+        <p>École Excellence - Système de Gestion Scolaire</p>
+        <p>Généré le {{ now|date:"d/m/Y H:i" }}</p>
+    </div>
+</div>
+
+<style>
+/* Screen Styles */
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.actions {
+    display: flex;
+    gap: 1rem;
+}
+
+.alert-warning {
+    background: #fff3cd;
+    color: #856404;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+    border: 1px solid #ffeeba;
+}
+
+/* Report Card Styles (Print & Screen) */
+.report-card-container {
+    background: white;
+    padding: 3rem;
+    box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    max-width: 210mm; /* A4 width */
+    margin: 0 auto;
+}
+
+.report-header {
+    display: flex;
+    align-items: center;
+    border-bottom: 2px solid #2196F3;
+    padding-bottom: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.school-logo {
+    font-size: 4rem;
+    color: #2196F3;
+    margin-right: 2rem;
+}
+
+.school-info {
+    flex: 1;
+}
+
+.school-info h1 {
+    margin: 0;
+    color: #2196F3;
+    font-size: 1.8rem;
+    text-transform: uppercase;
+}
+
+.school-info p {
+    margin: 0.25rem 0;
+    color: #666;
+    font-size: 0.9rem;
+}
+
+.report-title {
+    text-align: right;
+}
+
+.report-title h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    color: #333;
+}
+
+.term-badge {
+    background: #2196F3;
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 4px;
+    display: inline-block;
+    font-size: 0.9rem;
+    margin-top: 0.5rem;
+}
+
+.student-info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    background: #f9f9f9;
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+}
+
+.info-group {
+    display: flex;
+}
+
+.info-group label {
+    font-weight: 600;
+    width: 140px;
+    color: #555;
+}
+
+.report-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 2rem;
+}
+
+.report-table th {
+    background: #2196F3;
+    color: white;
+    padding: 0.75rem;
+    text-align: left;
+}
+
+.report-table td {
+    padding: 0.75rem;
+    border-bottom: 1px solid #eee;
+}
+
+.subject-cell {
+    font-weight: 600;
+}
+
+.grade-badge {
+    font-weight: 700;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    background: #eee;
+}
+
+.grade-badge.A\+, .grade-badge.A, .grade-badge.A- { background: #e8f5e9; color: #2e7d32; }
+.grade-badge.B\+, .grade-badge.B, .grade-badge.B- { background: #e3f2fd; color: #1565c0; }
+.grade-badge.C\+, .grade-badge.C { background: #fff3e0; color: #e65100; }
+.grade-badge.D { background: #fff8e1; color: #fbc02d; }
+.grade-badge.F { background: #ffebee; color: #c62828; }
+
+.report-summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-bottom: 3rem;
+}
+
+.summary-box, .remarks-box {
+    border: 1px solid #ddd;
+    padding: 1.5rem;
+    border-radius: 8px;
+}
+
+.summary-box h3, .remarks-box h3 {
+    margin: 0 0 1rem 0;
+    font-size: 1.1rem;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 0.5rem;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.summary-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.summary-item label {
+    font-size: 0.8rem;
+    color: #666;
+    text-transform: uppercase;
+}
+
+.summary-item span {
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.summary-item .highlight {
+    color: #2196F3;
+    font-size: 1.5rem;
+}
+
+.signatures {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 2rem;
+    margin-top: 4rem;
+}
+
+.signature-box {
+    text-align: center;
+}
+
+.signature-box p {
+    margin-bottom: 3rem;
+    font-weight: 600;
+}
+
+.signature-line {
+    border-top: 1px solid #333;
+    width: 80%;
+    margin: 0 auto;
+}
+
+.report-footer {
+    text-align: center;
+    margin-top: 3rem;
+    color: #999;
+    font-size: 0.8rem;
+    border-top: 1px solid #eee;
+    padding-top: 1rem;
+}
+
+/* Print Styles */
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    .report-card-container, .report-card-container * {
+        visibility: visible;
+    }
+    .report-card-container {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none;
+        padding: 0;
+        margin: 0;
+    }
+    .no-print {
+        display: none !important;
+    }
+    /* Ensure background colors print */
+    .grade-badge, .term-badge, .report-table th {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+</style>
+{% endblock %}

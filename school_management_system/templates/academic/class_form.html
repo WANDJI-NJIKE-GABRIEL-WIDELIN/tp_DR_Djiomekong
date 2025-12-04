@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_update %}Modifier{% else %}Créer{% endif %} une Classe{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'academic:class_list' %}"><i class="fas fa-chalkboard"></i> Classes</a>
+    <span>/</span>
+    <span>{% if is_update %}Modifier {{ class.class_name }}{% else %}Nouvelle Classe{% endif %}</span>
+</div>
+
+<div class="form-container">
+    <div class="card">
+        <h1>{% if is_update %}<i class="fas fa-edit"></i> Modifier la Classe{% else %}<i class="fas fa-plus"></i> Créer une Nouvelle Classe{% endif %}</h1>
+        
+        <form method="post" class="form">
+            {% csrf_token %}
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="class_name">Nom de la Classe *</label>
+                    <input type="text" name="class_name" id="class_name" class="form-control" 
+                           value="{% if is_update %}{{ class.class_name }}{% endif %}" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="section">Section *</label>
+                    <select name="section" id="section" class="form-control" required>
+                        <option value="">Sélectionner une section</option>
+                        {% for key, value in class_sections %}
+                        <option value="{{ key }}" {% if is_update and class.section == key %}selected{% endif %}>{{ value }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="class_level">Niveau *</label>
+                    <select name="class_level" id="class_level" class="form-control" required>
+                        <option value="">Sélectionner un niveau</option>
+                        {% for key, value in class_levels %}
+                        <option value="{{ key }}" {% if is_update and class.class_level == key %}selected{% endif %}>{{ value }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="class_teacher">Enseignant Principal</label>
+                    <select name="class_teacher" id="class_teacher" class="form-control">
+                        <option value="">Aucun</option>
+                        {% for teacher in teachers %}
+                        <option value="{{ teacher.id }}" {% if is_update and class.class_teacher.id == teacher.id %}selected{% endif %}>
+                            {{ teacher.get_full_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="class_capacity">Capacité *</label>
+                    <input type="number" name="class_capacity" id="class_capacity" class="form-control" 
+                           value="{% if is_update %}{{ class.class_capacity }}{% else %}30{% endif %}" min="1" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="classroom_number">Numéro de Salle *</label>
+                    <input type="text" name="classroom_number" id="classroom_number" class="form-control" 
+                           value="{% if is_update %}{{ class.classroom_number }}{% endif %}" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="academic_year">Année Académique *</label>
+                <input type="text" name="academic_year" id="academic_year" class="form-control" 
+                       value="{% if is_update %}{{ class.academic_year }}{% else %}2024-2025{% endif %}" required>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> {% if is_update %}Mettre à Jour{% else %}Créer la Classe{% endif %}
+                </button>
+                <a href="{% if is_update %}{% url 'academic:class_detail' class.id %}{% else %}{% url 'academic:class_list' %}{% endif %}" class="btn btn-outline">
+                    <i class="fas fa-times"></i> Annuler
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.form-container {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: #333;
+}
+
+.form-control {
+    padding: 0.75rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 1rem;
+    transition: border-color 0.2s;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #2196F3;
+    box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.1);
+}
+
+.form-actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #eee;
+}
+</style>
+{% endblock %}

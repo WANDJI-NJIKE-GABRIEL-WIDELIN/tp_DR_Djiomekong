@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+
+{% block title %}Créer une Évaluation{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'assessment:assessment_list' %}"><i class="fas fa-clipboard-list"></i> Évaluations</a>
+    <span>/</span>
+    <span>Créer</span>
+</div>
+
+<div class="form-container">
+    <div class="card">
+        <h1><i class="fas fa-plus"></i> Créer une Nouvelle Évaluation</h1>
+        
+        <form method="post" class="form">
+            {% csrf_token %}
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="subject">Matière *</label>
+                    {% if is_teacher %}
+                    <p class="help-text" style="font-size: 0.875rem; color: #666; margin-bottom: 0.5rem;">
+                        <i class="fas fa-info-circle"></i> Vous ne voyez que les matières qui vous sont assignées
+                    </p>
+                    {% endif %}
+                    <select name="subject" id="subject" class="form-control" required>
+                        <option value="">Sélectionner une matière</option>
+                        {% for subject in subjects %}
+                        <option value="{{ subject.id }}">{{ subject.subject_name }} ({{ subject.subject_code }})</option>
+                        {%endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="assessment_type">Type d'Évaluation *</label>
+                    <select name="assessment_type" id="assessment_type" class="form-control" required>
+                        <option value="">Sélectionner un type</option>
+                        {% for key, value in assessment_types %}
+                        <option value="{{ key }}">{{ value }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="term">Trimestre *</label>
+                    <select name="term" id="term" class="form-control" required>
+                        <option value="">Sélectionner un trimestre</option>
+                        {% for key, value in terms %}
+                        <option value="{{ key }}">{{ value }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="maximum_marks">Note Maximale *</label>
+                    <input type="number" name="maximum_marks" id="maximum_marks" class="form-control" 
+                           value="100" min="1" step="0.01" required>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="date_conducted">Date de l'Évaluation *</label>
+                    <input type="date" name="date_conducted" id="date_conducted" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="academic_year">Année Académique *</label>
+                    <input type="text" name="academic_year" id="academic_year" class="form-control" 
+                           value="2024-2025" required>
+                </div>
+            </div>
+            
+            <div class="alert-info">
+                <i class="fas fa-info-circle"></i>
+                <p><strong>Information:</strong> Cette évaluation sera automatiquement créée pour tous les étudiants actifs. Vous pourrez saisir les notes ensuite.</p>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fas fa-save"></i> Créer l'Évaluation
+                </button>
+                <a href="{% url 'assessment:assessment_list' %}" class="btn btn-outline">
+                    <i class="fas fa-times"></i> Annuler
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.form-container {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.breadcrumb {
+    margin-bottom: 1.5rem;
+    color: #666;
+}
+
+.breadcrumb a {
+    color: #2196F3;
+    text-decoration: none;
+}
+
+.breadcrumb span {
+    margin: 0 0.5rem;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: #333;
+}
+
+.form-control {
+    padding: 0.75rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 1rem;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #2196F3;
+    box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.1);
+}
+
+.alert-info {
+    background: #e3f2fd;
+    border: 1px solid #2196f3;
+    border-radius: 8px;
+    padding: 1rem;
+    margin: 1.5rem 0;
+    display: flex;
+    gap: 1rem;
+}
+
+.alert-info i {
+    color: #2196f3;
+    font-size: 1.25rem;
+    margin-top: 0.25rem;
+}
+
+.alert-info p {
+    margin: 0;
+    flex: 1;
+}
+
+.form-actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #eee;
+}
+</style>
+{% endblock %}

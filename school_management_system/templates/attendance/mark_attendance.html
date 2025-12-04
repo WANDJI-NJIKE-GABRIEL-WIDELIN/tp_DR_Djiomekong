@@ -1,0 +1,316 @@
+{% extends 'base.html' %}
+
+{% block title %}Marquer la Présence{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-clipboard-check"></i> Marquer la Présence</h1>
+    <a href="{% url 'attendance:attendance_report' %}" class="btn btn-secondary">
+        <i class="fas fa-chart-bar"></i> Voir les Rapports
+    </a>
+</div>
+
+<!-- Selection Form -->
+<div class="card" style="margin-bottom: 2rem;">
+    <h2>Sélectionner la Classe et la Date</h2>
+    <form method="get" class="filter-form">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="class_id">Classe *</label>
+                <select name="class_id" id="class_id" class="form-control" onchange="this.form.submit()">
+                    <option value="">Sélectionner une classe</option>
+                    {% for class in classes %}
+                    <option value="{{ class.id }}" {% if selected_class and selected_class.id == class.id %}selected{% endif %}>
+                        {{ class.class_name }} - Section {{ class.section }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="date">Date *</label>
+                <input type="date" name="date" id="date" class="form-control" 
+                       value="{{ selected_date }}" max="{{ today|date:'Y-m-d' }}" onchange="this.form.submit()">
+            </div>
+            <div class="form-group">
+                <label for="session">Session *</label>
+                <select name="session" id="session" class="form-control" onchange="this.form.submit()">
+                    <option value="morning" {% if selected_session == 'morning' %}selected{% endif %}>Matin</option>
+                    <option value="afternoon" {% if selected_session == 'afternoon' %}selected{% endif %}>Après-midi</option>
+                </select>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Attendance Marking Form -->
+{% if selected_class and students_data %}
+<form method="post" id="attendanceForm">
+    {% csrf_token %}
+    <input type="hidden" name="class_id" value="{{ selected_class.id }}">
+    <input type="hidden" name="date" value="{{ selected_date }}">
+    <input type="hidden" name="session" value="{{ selected_session }}">
+    
+    <div class="card">
+        <div class="card-header-actions">
+            <h2><i class="fas fa-users"></i> Étudiants - {{ selected_class.class_name }}</h2>
+            {% if has_existing %}
+            <span class="badge badge-warning">
+                <i class="fas fa-exclamation-triangle"></i> Présence déjà marquée
+            </span>
+            {% endif %}
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+            <button type="button" class="btn btn-sm btn-success" onclick="markAll('present')">
+                <i class="fas fa-check-double"></i> Tous Présents
+            </button>
+            <button type="button" class="btn btn-sm btn-danger" onclick="markAll('absent')">
+                <i class="fas fa-times-circle"></i> Tous Absents
+            </button>
+            <span class="student-count">{{ students_data|length }} étudiant(s)</span>
+        </div>
+        
+        <!-- Students Table -->
+        <div class="table-responsive">
+            <table class="attendance-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Nom Complet</th>
+                        <th>Statut</th>
+                        <th>Remarques</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for data in students_data %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>
+                            <strong>{{ data.student.get_full_name }}</strong><br>
+                            <small class="text-muted">{{ data.student.user_profile.user.email }}</small>
+                        </td>
+                        <td>
+                            <div class="status-buttons">
+                                {% for key, value in attendance_statuses %}
+                                <label class="status-btn status-{{ key }} {% if data.status == key %}active{% endif %}">
+                                    <input type="radio" name="status_{{ data.student.id }}" value="{{ key }}" 
+                                           {% if data.status == key %}checked{% endif %}>
+                                    <span>{{ value }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        <td>
+                            <input type="text" name="remarks_{{ data.student.id }}" class="form-control form-control-sm" 
+                                   value="{{ data.remarks }}" placeholder="Remarques optionnelles">
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg">
+                <i class="fas fa-save"></i> {% if has_existing %}Mettre à Jour{% else %}Enregistrer{% endif %} la Présence
+            </button>
+        </div>
+    </div>
+</form>
+
+{% elif selected_class %}
+<div class="empty-state">
+    <i class="fas fa-user-graduate" style="font-size: 4rem; opacity: 0.3;"></i>
+    <h3>Aucun étudiant inscrit</h3>
+    <p>Cette classe n'a pas d'étudiants inscrits actuellement.</p>
+    <a href="{% url 'academic:enrollment_create' %}" class="btn btn-primary">
+        <i class="fas fa-user-plus"></i> Inscrire des Étudiants
+    </a>
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-hand-pointer" style="font-size: 4rem; opacity: 0.3;"></i>
+    <h3>Sélectionnez une classe</h3>
+    <p>Utilisez le formulaire ci-dessus pour sélectionner une classe, une date et une session.</p>
+</div>
+{% endif %}
+
+<style>
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.filter-form .form-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 1rem;
+}
+
+.card-header-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.badge-warning {
+    background: #fff3cd;
+    color: #856404;
+    padding: 0.5rem 1rem;
+}
+
+.quick-actions {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #eee;
+}
+
+.student-count {
+    margin-left: auto;
+    font-weight: 600;
+    color: #666;
+}
+
+.attendance-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.attendance-table th {
+    background: #f5f5f5;
+    padding: 0.75rem;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 2px solid #ddd;
+}
+
+.attendance-table td {
+    padding: 1rem 0.75rem;
+    border-bottom: 1px solid #eee;
+    vertical-align: top;
+}
+
+.status-buttons {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.status-btn {
+    cursor: pointer;
+    padding: 0.5rem 0.75rem;
+    border-radius: 4px;
+    border: 2px solid #ddd;
+    background: white;
+    font-size: 0.875rem;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+}
+
+.status-btn input[type="radio"] {
+    display: none;
+}
+
+.status-btn:hover {
+    border-color: #999;
+}
+
+.status-btn.active {
+    font-weight: 600;
+}
+
+.status-present.active {
+    background: #e8f5e9;
+    border-color: #4caf50;
+    color: #2e7d32;
+}
+
+.status-absent.active {
+    background: #ffebee;
+    border-color: #f44336;
+    color: #c62828;
+}
+
+.status-late.active {
+    background: #fff3e0;
+    border-color: #ff9800;
+    color: #e65100;
+}
+
+.status-excused.active {
+    background: #e3f2fd;
+    border-color: #2196f3;
+    color: #1565c0;
+}
+
+.status-half_day.active {
+    background: #f3e5f5;
+    border-color: #9c27b0;
+    color: #6a1b9a;
+}
+
+.form-actions {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #eee;
+    text-align: center;
+}
+
+.text-muted {
+    color: #999;
+    font-size: 0.875rem;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+}
+
+.empty-state h3 {
+    margin-top: 1rem;
+    color: #555;
+}
+
+.empty-state p {
+    color: #777;
+    margin-bottom: 1.5rem;
+}
+</style>
+
+<script>
+function markAll(status) {
+    const radios = document.querySelectorAll(`input[type="radio"][value="${status}"]`);
+    radios.forEach(radio => {
+        radio.checked = true;
+        // Update visual state
+        radio.closest('.status-buttons').querySelectorAll('.status-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        radio.closest('.status-btn').classList.add('active');
+    });
+}
+
+// Add visual feedback when status is selected
+document.addEventListener('DOMContentLoaded', function() {
+    const statusLabels = document.querySelectorAll('.status-btn');
+    statusLabels.forEach(label => {
+        label.addEventListener('click', function() {
+            // Remove active from siblings
+            this.parentElement.querySelectorAll('.status-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            // Add active to clicked
+            this.classList.add('active');
+        });
+    });
+});
+</script>
+{% endblock %}

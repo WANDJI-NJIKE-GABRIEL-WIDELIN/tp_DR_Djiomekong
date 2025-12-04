@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_update %}Modifier{% else %}Créer{% endif %} une Matière{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'academic:subject_list' %}"><i class="fas fa-book"></i> Matières</a>
+    <span>/</span>
+    <span>{% if is_update %}Modifier {{ subject.subject_name }}{% else %}Nouvelle Matière{% endif %}</span>
+</div>
+
+<div class="form-container">
+    <div class="card">
+        <h1>{% if is_update %}<i class="fas fa-edit"></i> Modifier la Matière{% else %}<i class="fas fa-plus"></i> Créer une Nouvelle Matière{% endif %}</h1>
+        
+        <form method="post" class="form">
+            {% csrf_token %}
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="subject_name">Nom de la Matière *</label>
+                    <input type="text" name="subject_name" id="subject_name" class="form-control" 
+                           value="{% if is_update %}{{ subject.subject_name }}{% endif %}" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="subject_code">Code Matière *</label>
+                    <input type="text" name="subject_code" id="subject_code" class="form-control" 
+                           value="{% if is_update %}{{ subject.subject_code }}{% endif %}" 
+                           placeholder="Ex: MATH101" required>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="subject_type">Type de Matière *</label>
+                    <select name="subject_type" id="subject_type" class="form-control" required>
+                        <option value="">Sélectionner un type</option>
+                        {% for key, value in subject_types %}
+                        <option value="{{ key }}" {% if is_update and subject.subject_type == key %}selected{% endif %}>{{ value }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="credit_hours">Heures de Crédit *</label>
+                    <input type="number" name="credit_hours" id="credit_hours" class="form-control" 
+                           value="{% if is_update %}{{ subject.credit_hours }}{% else %}3{% endif %}" min="1" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea name="description" id="description" class="form-control" rows="4" 
+                          placeholder="Description de la matière, objectifs, prérequis...">{% if is_update %}{{ subject.description }}{% endif %}</textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="teachers">Enseignants Assignés</label>
+                <select name="teachers" id="teachers" class="form-control" multiple size="5">
+                    {% for teacher in teachers %}
+                    <option value="{{ teacher.id }}" {% if is_update and teacher in subject.teachers.all %}selected{% endif %}>
+                        {{ teacher.get_full_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <small class="form-help">Maintenez Ctrl (Cmd sur Mac) pour sélectionner plusieurs enseignants</small>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> {% if is_update %}Mettre à Jour{% else %}Créer la Matière{% endif %}
+                </button>
+                <a href="{% if is_update %}{% url 'academic:subject_detail' subject.id %}{% else %}{% url 'academic:subject_list' %}{% endif %}" class="btn btn-outline">
+                    <i class="fas fa-times"></i> Annuler
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.form-container {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: #333;
+}
+
+.form-control {
+    padding: 0.75rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 1rem;
+    transition: border-color 0.2s;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #2196F3;
+    box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.1);
+}
+
+.form-control[multiple] {
+    background: #f9f9f9;
+    cursor: pointer;
+}
+
+.form-control[multiple] option {
+    padding: 0.5rem;
+}
+
+.form-control[multiple] option:checked {
+    background: linear-gradient(#2196F3, #2196F3);
+    color: white;
+}
+
+.form-help {
+    display: block;
+    margin-top: 0.25rem;
+    color: #666;
+    font-size: 0.875rem;
+}
+
+.form-actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #eee;
+}
+
+textarea.form-control {
+    font-family: inherit;
+    resize: vertical;
+}
+</style>
+{% endblock %}

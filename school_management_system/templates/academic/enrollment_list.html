@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+
+{% block title %}Inscriptions - École Excellence{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-user-graduate"></i> Inscriptions</h1>
+    {% if user.profile.user_type == 'admin' or user.profile.user_type == 'teacher' %}
+    <a href="{% url 'academic:enrollment_create' %}" class="btn btn-primary">
+        <i class="fas fa-user-plus"></i> Nouvelle Inscription
+    </a>
+    {% endif %}
+</div>
+
+<!-- Filters -->
+<div class="card" style="margin-bottom: 2rem;">
+    <form method="get" class="filter-form">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="class">Classe</label>
+                <select name="class" id="class" class="form-control">
+                    <option value="">Toutes les classes</option>
+                    {% for class in classes %}
+                    <option value="{{ class.id }}" {% if class_filter == class.id|stringformat:"s" %}selected{% endif %}>
+                        {{ class.class_name }} - Section {{ class.section }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="year">Année Académique</label>
+                <input type="text" name="year" id="year" class="form-control" value="{{ year_filter }}" placeholder="2024-2025">
+            </div>
+            <div class="form-group">
+                <label for="active">Statut</label>
+                <select name="active" id="active" class="form-control">
+                    <option value="">Tous</option>
+                    <option value="true" {% if active_filter == 'true' %}selected{% endif %}>Actifs</option>
+                    <option value="false" {% if active_filter == 'false' %}selected{% endif %}>Inactifs</option>
+                </select>
+            </div>
+            <div class="form-group" style="align-self: flex-end;">
+                <button type="submit" class="btn btn-secondary">
+                    <i class="fas fa-filter"></i> Filtrer
+                </button>
+                <a href="{% url 'academic:enrollment_list' %}" class="btn btn-outline">
+                    <i class="fas fa-times"></i> Réinitialiser
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Enrollments Table -->
+{% if enrollments %}
+<div class="card">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Étudiant</th>
+                    <th>Classe</th>
+                    <th>Année Académique</th>
+                    <th>Date d'Inscription</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for enrollment in enrollments %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>
+                        <strong>{{ enrollment.student.get_full_name }}</strong><br>
+                        <small class="text-muted">{{ enrollment.student.user_profile.user.email }}</small>
+                    </td>
+                    <td>{{ enrollment.class_name.class_name }} - Section {{ enrollment.class_name.section }}</td>
+                    <td>{{ enrollment.academic_year }}</td>
+                    <td>{{ enrollment.enrollment_date|date:"d/m/Y" }}</td>
+                    <td>
+                        <span class="badge {% if enrollment.is_active %}badge-success{% else %}badge-secondary{% endif %}">
+                            {% if enrollment.is_active %}Actif{% else %}Inactif{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <a href="{% url 'academic:student_classes' enrollment.student.id %}" class="btn btn-sm btn-primary">
+                            <i class="fas fa-eye"></i> Voir
+                        </a>
+                        <a href="{% url 'academic:class_detail' enrollment.class_name.id %}" class="btn btn-sm btn-secondary">
+                            <i class="fas fa-chalkboard"></i> Classe
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-user-graduate" style="font-size: 4rem; opacity: 0.3;"></i>
+    <h3>Aucune inscription trouvée</h3>
+    <p>{% if class_filter or year_filter or active_filter %}Essayez de modifier vos filtres.{% else %}Aucune inscription n'a été créée.{% endif %}</p>
+    {% if user.profile.user_type == 'admin' or user.profile.user_type == 'teacher' %}
+    <a href="{% url 'academic:enrollment_create' %}" class="btn btn-primary">
+        <i class="fas fa-user-plus"></i> Nouvelle Inscription
+    </a>
+    {% endif %}
+</div>
+{% endif %}
+
+<style>
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.filter-form .form-row {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-end;
+}
+
+.filter-form .form-group {
+    flex: 1;
+}
+
+.table-responsive {
+    overflow-x: auto;
+    margin-top: 1rem;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    background: #f5f5f5;
+    padding: 0.75rem;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 2px solid #ddd;
+}
+
+.data-table td {
+    padding: 0.75rem;
+    border-bottom: 1px solid #eee;
+}
+
+.data-table tbody tr:hover {
+    background: #f9f9f9;
+}
+
+.text-muted {
+    color: #999;
+    font-size: 0.875rem;
+}
+
+.badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.badge-success { background: #e8f5e9; color: #2e7d32; }
+.badge-secondary { background: #f5f5f5; color: #666; }
+
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+}
+
+.empty-state h3 {
+    margin-top: 1rem;
+    color: #555;
+}
+
+.empty-state p {
+    color: #777;
+    margin-bottom: 1.5rem;
+}
+</style>
+{% endblock %}

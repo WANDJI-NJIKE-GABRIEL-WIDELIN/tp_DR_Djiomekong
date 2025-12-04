@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+
+{% block title %}Bulletins Scolaires{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-file-alt"></i> Bulletins Scolaires</h1>
+    {% if user.profile.user_type == 'teacher' or user.profile.user_type == 'admin' %}
+    <a href="{% url 'assessment:generate_report_card' %}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Générer un Bulletin
+    </a>
+    {% endif %}
+</div>
+
+<!-- Filters -->
+<div class="card" style="margin-bottom: 2rem;">
+    <form method="get" class="filter-form">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="term">Trimestre</label>
+                <select name="term" id="term" class="form-control">
+                    <option value="">Tous les trimestres</option>
+                    {% for key, value in terms %}
+                    <option value="{{ key }}" {% if term_filter == key %}selected{% endif %}>{{ value }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="year">Année Académique</label>
+                <input type="text" name="year" id="year" class="form-control" value="{{ year_filter }}">
+            </div>
+            <div class="form-group">
+                <label for="published">Statut</label>
+                <select name="published" id="published" class="form-control">
+                    <option value="">Tous</option>
+                    <option value="true" {% if published_filter == 'true' %}selected{% endif %}>Publié</option>
+                    <option value="false" {% if published_filter == 'false' %}selected{% endif %}>Brouillon</option>
+                </select>
+            </div>
+            <div class="form-group" style="align-self: flex-end;">
+                <button type="submit" class="btn btn-secondary btn-block">
+                    <i class="fas fa-filter"></i> Filtrer
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Report Cards Table -->
+{% if report_cards %}
+<div class="card">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Date Génération</th>
+                    <th>Étudiant</th>
+                    <th>Trimestre</th>
+                    <th>Moyenne</th>
+                    <th>Grade Global</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for report in report_cards %}
+                <tr>
+                    <td>{{ report.generated_date|date:"d/m/Y" }}</td>
+                    <td>
+                        <strong>{{ report.student.get_full_name }}</strong><br>
+                        <small class="text-muted">{{ report.student.user_profile.user.email }}</small>
+                    </td>
+                    <td>{{ report.get_term_display }}</td>
+                    <td>
+                        <strong>{{ report.percentage }}%</strong>
+                    </td>
+                    <td>
+                        <span class="badge badge-grade {{ report.overall_grade }}">{{ report.overall_grade }}</span>
+                    </td>
+                    <td>
+                        {% if report.is_published %}
+                        <span class="badge badge-success">Publié</span>
+                        {% else %}
+                        <span class="badge badge-warning">Brouillon</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'assessment:view_report_card' report.id %}" class="btn btn-sm btn-primary">
+                            <i class="fas fa-eye"></i> Voir
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-file-alt" style="font-size: 4rem; opacity: 0.3;"></i>
+    <h3>Aucun bulletin trouvé</h3>
+    <p>{% if term_filter or year_filter or published_filter %}Essayez de modifier vos filtres.{% else %}Générez votre premier bulletin.{% endif %}</p>
+    {% if user.profile.user_type == 'teacher' or user.profile.user_type == 'admin' %}
+    <a href="{% url 'assessment:generate_report_card' %}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Générer un Bulletin
+    </a>
+    {% endif %}
+</div>
+{% endif %}
+
+<style>
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.filter-form .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    background: #f5f5f5;
+    padding: 0.75rem;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 2px solid #ddd;
+}
+
+.data-table td {
+    padding: 0.75rem;
+    border-bottom: 1px solid #eee;
+}
+
+.data-table tbody tr:hover {
+    background: #f9f9f9;
+}
+
+.badge-grade {
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-weight: 700;
+}
+
+.badge-grade.A\+, .badge-grade.A, .badge-grade.A- { background: #e8f5e9; color: #2e7d32; }
+.badge-grade.B\+, .badge-grade.B, .badge-grade.B- { background: #e3f2fd; color: #1565c0; }
+.badge-grade.C\+, .badge-grade.C { background: #fff3e0; color: #e65100; }
+.badge-grade.D { background: #fff8e1; color: #fbc02d; }
+.badge-grade.F { background: #ffebee; color: #c62828; }
+
+.badge-success { background: #e8f5e9; color: #2e7d32; padding: 0.25rem 0.5rem; border-radius: 12px; font-size: 0.75rem; }
+.badge-warning { background: #fff3e0; color: #ef6c00; padding: 0.25rem 0.5rem; border-radius: 12px; font-size: 0.75rem; }
+
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+}
+
+.empty-state h3 {
+    margin-top: 1rem;
+    color: #555;
+}
+
+.empty-state p {
+    color: #777;
+    margin-bottom: 1.5rem;
+}
+</style>
+{% endblock %}

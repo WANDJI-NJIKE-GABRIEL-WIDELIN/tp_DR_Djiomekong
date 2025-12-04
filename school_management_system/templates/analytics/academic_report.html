@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Performance Académique - Analytics{% endblock %}
+
+{% block extra_css %}
+<style>
+    .insight-box {
+        padding: 1.5rem;
+        border-radius: 0.75rem;
+        margin-bottom: 1rem;
+    }
+    .insight-success { background: #d1fae5; border-left: 4px solid #10b981; }
+    .insight-danger { background: #fee; border-left: 4px solid #dc2626; }
+    
+    .recommendation-card {
+        background: white;
+        border-radius: 0.75rem;
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+        border-left: 4px solid #6366f1;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    .priority-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 1rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+    .priority-high { background: #fee; color: #dc2626; }
+    .priority-medium { background: #fef3cd; color: #d97706; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-4" style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color: white; padding: 2rem; border-radius: 1rem;">
+        <h1><i class="fas fa-graduation-cap"></i> Performance Académique</h1>
+        <p style="opacity: 0.9; margin: 0;">Analyse détaillée par matière avec recommandations</p>
+    </div>
+
+    <!-- Retour -->
+    <div class="mb-3">
+        <a href="{% url 'analytics:dashboard' %}" class="btn btn-outline">
+            <i class="fas fa-arrow-left"></i> Retour au Dashboard
+        </a>
+    </div>
+
+    <!-- Insights -->
+    {% if insights %}
+    <div class="row mb-4">
+        {% for insight in insights %}
+        <div class="col-12 col-lg-6 mb-3">
+            <div class="insight-box insight-{{ insight.type }}">
+                <h4 style="margin: 0 0 0.75rem; font-size: 1.1rem;">
+                    <i class="fas fa-{% if insight.type == 'success' %}check-circle{% else %}exclamation-circle{% endif %}"></i>
+                    {{ insight.title }}
+                </h4>
+                <ul style="margin: 0; padding-left: 1.5rem;">
+                    {% for item in insight.items %}
+                    <li style="margin-bottom: 0.25rem;">{{ item }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Graphique Performance -->
+    <div class="card mb-4">
+        <h3 class="card-title"><i class="fas fa-chart-bar"></i> Taux de Réussite par Matière</h3>
+        <div class="card-body">
+            <canvas id="performanceChart" height="300"></canvas>
+            <div style="margin-top: 1rem; padding: 1rem; background: #f8f9fa; border-radius: 0.5rem;">
+                <strong>Comment lire ce graphique :</strong>
+                <ul style="margin: 0.5rem 0 0; font-size: 0.9rem; color: #475569;">
+                    <li><span style="color: #10b981;">●</span> <strong>Vert (≥75%)</strong> : Performance excellente, à maintenir</li>
+                    <li><span style="color: #f59e0b;">●</span> <strong>Orange (50-75%)</strong> : Performance modérée, soutien nécessaire</li>
+                    <li><span style="color: #dc2626;">●</span> <strong>Rouge (<50%)</strong> : Performance critique, intervention urgente</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recommandations -->
+    {% if recommendations %}
+    <div class="card">
+        <h3 class="card-title"><i class="fas fa-tasks"></i> Plan d'Action Recommandé</h3>
+        <div class="card-body">
+            {% for rec in recommendations %}
+            <div class="recommendation-card">
+                <span class="priority-badge priority-{{ rec.priority }}">
+                    <i class="fas fa-flag"></i> {{ rec.priority|upper }}
+                </span>
+                <h4 style="margin: 0.5rem 0; color: #1e293b;">{{ rec.subject }}</h4>
+                <p style="margin: 0.5rem 0; font-weight: 600; color: #6366f1;">
+                    <i class="fas fa-bolt"></i> {{ rec.action }}
+                </p>
+                <p style="margin: 0; color: #475569;">{{ rec.detail }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% else %}
+    <div class="card">
+        <div class="card-body text-center" style="padding: 3rem;">
+            <i class="fas fa-trophy" style="font-size: 3rem; color: #10b981; margin-bottom: 1rem;"></i>
+            <h3 style="color: #10b981;">Excellente Performance Générale !</h3>
+            <p style="color: #64748b;">Toutes les matières affichent de bons résultats. Continuez ainsi !</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    const rates = {{ subject_rates|safe }};
+    const colors = rates.map(rate => {
+        if (rate >= 75) return 'rgba(16, 185, 129, 0.8)';
+        if (rate >= 50) return 'rgba(245, 158, 11, 0.8)';
+        return 'rgba(220, 38, 38, 0.8)';
+    });
+    
+    const borderColors = rates.map(rate => {
+        if (rate >= 75) return 'rgba(16, 185, 129, 1)';
+        if (rate >= 50) return 'rgba(245, 158, 11, 1)';
+        return 'rgba(220, 38, 38, 1)';
+    });
+
+    const ctx = document.getElementById('performanceChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: {{ subject_labels|safe }},
+            datasets: [{
+                label: 'Taux de réussite (%)',
+                data: rates,
+                backgroundColor: colors,
+                borderColor: borderColors,
+                borderWidth: 2
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.parsed.x.toFixed(1) + '%';
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: {
+                        callback: function(value) {
+                            return value + '%';
+                        }
+                    },
+                    grid: {
+                        color: 'rgba(0,0,0,0.05)'
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

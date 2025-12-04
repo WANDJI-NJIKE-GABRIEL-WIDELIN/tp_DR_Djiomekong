@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block title %}Planning - {{ exam.exam_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'examination:exam_list' %}"><i class="fas fa-file-signature"></i> Examens</a>
+    <span>/</span>
+    <span>{{ exam.exam_name }}</span>
+    <span>/</span>
+    <span>Planning</span>
+</div>
+
+<div class="page-header">
+    <div class="header-content">
+        <h1><i class="fas fa-calendar-alt"></i> Planning des Épreuves</h1>
+        <p class="subtitle">{{ exam.exam_name }} ({{ exam.start_date|date:"d M" }} - {{ exam.end_date|date:"d M Y" }})</p>
+    </div>
+    <div class="header-actions">
+        {% if user.profile.user_type == 'admin' or user.profile.user_type == 'teacher' %}
+        <a href="{% url 'examination:create_exam_schedule' exam.id %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Ajouter une Épreuve
+        </a>
+        <a href="{% url 'examination:generate_hall_tickets' exam.id %}" class="btn btn-secondary" onclick="return confirm('Générer les tickets pour tous les étudiants concernés ?')">
+            <i class="fas fa-ticket-alt"></i> Générer Tickets
+        </a>
+        {% endif %}
+        <button onclick="window.print()" class="btn btn-outline">
+            <i class="fas fa-print"></i> Imprimer
+        </button>
+    </div>
+</div>
+
+<div class="card">
+    {% if schedules %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Heure</th>
+                    <th>Classe</th>
+                    <th>Matière</th>
+                    <th>Durée</th>
+                    <th>Max Pts</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for schedule in schedules %}
+                <tr>
+                    <td><strong>{{ schedule.exam_date|date:"d M Y" }}</strong></td>
+                    <td>{{ schedule.start_time|time:"H:i" }} - {{ schedule.end_time|time:"H:i" }}</td>
+                    <td><span class="badge badge-info">{{ schedule.class_name.class_name }}</span></td>
+                    <td>{{ schedule.subject.subject_name }}</td>
+                    <td>{{ schedule.duration }} min</td>
+                    <td>{{ schedule.maximum_marks }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-calendar-times fa-3x"></i>
+        <p>Aucune épreuve planifiée pour le moment.</p>
+        {% if user.profile.user_type == 'admin' or user.profile.user_type == 'teacher' %}
+        <a href="{% url 'examination:create_exam_schedule' exam.id %}" class="btn btn-primary mt-2">Commencer le planning</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.subtitle {
+    color: #666;
+    margin: 0;
+}
+
+.header-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: #999;
+}
+
+.empty-state i {
+    margin-bottom: 1rem;
+    color: #ddd;
+}
+
+@media print {
+    .header-actions, .breadcrumb { display: none; }
+    .card { box-shadow: none; border: 1px solid #ddd; }
+}
+</style>
+{% endblock %}

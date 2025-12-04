@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if event %}Modifier{% else %}Créer{% endif %} un Événement{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'events:event_list' %}"><i class="far fa-calendar-alt"></i> Calendrier</a>
+    <span>/</span>
+    <span>{% if event %}Modifier{% else %}Créer{% endif %}</span>
+</div>
+
+<div class="form-container">
+    <div class="card">
+        <h1><i class="far fa-calendar-plus"></i> {% if event %}Modifier l'Événement{% else %}Nouvel Événement{% endif %}</h1>
+        
+        <form method="post" class="form">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="title">Titre *</label>
+                <input type="text" name="title" id="title" class="form-control" value="{{ event.event_title|default:'' }}" required>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label for="type">Type *</label>
+                    <select name="type" id="type" class="form-control" required>
+                        {% for key, value in event_types %}
+                        <option value="{{ key }}" {% if event.event_type == key %}selected{% endif %}>{{ value }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="venue">Lieu *</label>
+                    <input type="text" name="venue" id="venue" class="form-control" value="{{ event.venue|default:'' }}" required>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label for="start_date">Date de début *</label>
+                    <input type="date" name="start_date" id="start_date" class="form-control" value="{{ event.start_date|date:'Y-m-d' }}" required>
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="end_date">Date de fin *</label>
+                    <input type="date" name="end_date" id="end_date" class="form-control" value="{{ event.end_date|date:'Y-m-d' }}" required>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label for="start_time">Heure de début *</label>
+                    <input type="time" name="start_time" id="start_time" class="form-control" value="{{ event.start_time|time:'H:i' }}" required>
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="end_time">Heure de fin *</label>
+                    <input type="time" name="end_time" id="end_time" class="form-control" value="{{ event.end_time|time:'H:i' }}" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="description">Description *</label>
+                <textarea name="description" id="description" class="form-control" rows="5" required>{{ event.description|default:'' }}</textarea>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fas fa-save"></i> Enregistrer
+                </button>
+                <a href="{% url 'events:event_list' %}" class="btn btn-outline">
+                    <i class="fas fa-times"></i> Annuler
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.form-container { max-width: 700px; margin: 0 auto; }
+.form-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+.col-md-6 { flex: 1 1 calc(50% - 1rem); }
+.form-group { margin-bottom: 1.5rem; }
+.form-control { width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 4px; font-size: 1rem; }
+.form-actions { display: flex; gap: 1rem; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #eee; }
+</style>
+{% endblock %}

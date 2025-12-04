@@ -1,0 +1,285 @@
+{% extends 'base.html' %}
+
+{% block title %}Présence de {{ student.get_full_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'attendance:attendance_report' %}"><i class="fas fa-chart-bar"></i> Rapports</a>
+    <span>/</span>
+    <span>{{ student.get_full_name }}</span>
+</div>
+
+<div class="page-header">
+    <h1><i class="fas fa-user-graduate"></i> Présence de {{ student.get_full_name }}</h1>
+</div>
+
+<!-- Statistics Card -->
+<div class="stats-card">
+    <div class="attendance-percent">
+        <div class="circular-progress" style="--percent: {{ attendance_percent }};">
+            <div class="progress-value">{{ attendance_percent }}%</div>
+        </div>
+        <p>Taux de Présence</p>
+    </div>
+    <div class="stats-details">
+        <div class="stat-item">
+            <span class="stat-value stat-present">{{ present_days }}</span>
+            <span class="stat-label">Présent</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-value stat-absent">{{ absent_days }}</span>
+            <span class="stat-label">Absent</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-value stat-late">{{ late_days }}</span>
+            <span class="stat-label">Retard</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-value stat-excused">{{ excused_days }}</span>
+            <span class="stat-label">Excusé</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-value">{{ total_days }}</span>
+            <span class="stat-label">Total</span>
+        </div>
+    </div>
+</div>
+
+<!-- Month Navigation -->
+<div class="card" style="margin-top: 2rem;">
+    <div class="month-nav">
+        <a href="?month={{ prev_month.month }}&year={{ prev_month.year }}" class="btn btn-sm btn-outline">
+            <i class="fas fa-chevron-left"></i> {{ prev_month|date:"F Y" }}
+        </a>
+        <h2>{{ current_month|date:"F Y" }}</h2>
+        {% if next_month <= today %}
+        <a href="?month={{ next_month.month }}&year={{ next_month.year }}" class="btn btn-sm btn-outline">
+            {{ next_month|date:"F Y" }} <i class="fas fa-chevron-right"></i>
+        </a>
+        {% else %}
+        <span class="btn btn-sm btn-outline" style="opacity: 0.5; cursor: not-allowed;">
+            {{ next_month|date:"F Y" }} <i class="fas fa-chevron-right"></i>
+        </span>
+        {% endif %}
+    </div>
+    
+    <!-- Calendar View -->
+    <div class="calendar">
+        <div class="calendar-header">
+            {% for day in "Lun,Mar,Mer,Jeu,Ven,Sam,Dim"|split:"," %}
+            <div class="calendar-day-name">{{ day }}</div>
+            {% endfor %}
+        </div>
+        <div class="calendar-body">
+            {% load attendance_calendar %}
+            <!-- Simple calendar display would be implemented here -->
+            <p class="text-center text-muted">Calendrier visuel à venir</p>
+        </div>
+    </div>
+</div>
+
+<!-- Attendance History -->
+<div class="card" style="margin-top: 2rem;">
+    <h2>Historique de Présence</h2>
+    {% if all_attendances %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Session</th>
+                    <th>Statut</th>
+                    <th>Classe</th>
+                    <th>Remarques</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for attendance in all_attendances %}
+                <tr>
+                    <td>{{ attendance.date|date:"d/m/Y - l" }}</td>
+                    <td><span class="badge badge-session">{{ attendance.get_session_display }}</span></td>
+                    <td><span class="badge badge-{{ attendance.status }}">{{ attendance.get_status_display }}</span></td>
+                    <td>{{ attendance.class_name.class_name }}</td>
+                    <td>
+                        {% if attendance.remarks %}
+                        {{ attendance.remarks }}
+                        {% else %}
+                        <em class="text-muted">-</em>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-center text-muted" style="padding: 2rem;">Aucun historique de présence.</p>
+    {% endif %}
+</div>
+
+<style>
+.breadcrumb {
+    margin-bottom: 1.5rem;
+    color: #666;
+}
+
+.breadcrumb a {
+    color: #2196F3;
+    text-decoration: none;
+}
+
+.breadcrumb span {
+    margin: 0 0.5rem;
+}
+
+.stats-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 12px;
+    padding: 2rem;
+    display: flex;
+    gap: 3rem;
+    align-items: center;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+
+.attendance-percent {
+    text-align: center;
+}
+
+.circular-progress {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: conic-gradient(white calc(var(--percent) * 1%), rgba(255,255,255,0.2) 0);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin: 0 auto 1rem;
+}
+
+.circular-progress::before {
+    content: '';
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.progress-value {
+    position: relative;
+    z-index: 1;
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.stats-details {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 1.5rem;
+}
+
+.stat-item {
+    text-align: center;
+}
+
+.stat-value {
+    display: block;
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+}
+
+.stat-label {
+    font-size: 0.875rem;
+    opacity: 0.9;
+}
+
+.stat-present { color: #4caf50; }
+.stat-absent { color: #ff5252; }
+.stat-late { color: #ffc107; }
+.stat-excused { color: #64b5f6; }
+
+.month-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.month-nav h2 {
+    margin: 0;
+    text-transform: capitalize;
+}
+
+.calendar {
+    margin-top: 1rem;
+}
+
+.calendar-header {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.calendar-day-name {
+    text-align: center;
+    font-weight: 600;
+    padding: 0.5rem;
+    background: #f5f5f5;
+    border-radius: 4px;
+}
+
+.calendar-body {
+    padding: 2rem;
+    background: #f9f9f9;
+    border-radius: 4px;
+    text-align: center;
+}
+
+.badge-session {
+    background: #e3f2fd;
+    color: #1976d2;
+}
+
+.badge-present { background: #e8f5e9; color: #2e7d32; }
+.badge-absent { background: #ffebee; color: #c62828; }
+.badge-late { background: #fff3e0; color: #e65100; }
+.badge-excused { background: #e3f2fd; color: #1565c0; }
+.badge-half_day { background: #f3e5f5; color: #6a1b9a; }
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    background: #f5f5f5;
+    padding: 0.75rem;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 2px solid #ddd;
+}
+
+.data-table td {
+    padding: 0.75rem;
+    border-bottom: 1px solid #eee;
+}
+
+.data-table tbody tr:hover {
+    background: #f9f9f9;
+}
+
+.text-muted {
+    color: #999;
+}
+
+.text-center {
+    text-align: center;
+}
+</style>
+{% endblock %}

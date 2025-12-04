@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}Confirmer le Retour{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'library:active_issues' %}"><i class="fas fa-list"></i> Emprunts Actifs</a>
+    <span>/</span>
+    <span>Retour</span>
+</div>
+
+<div class="form-container">
+    <div class="card">
+        <h1><i class="fas fa-undo"></i> Confirmer le Retour</h1>
+        
+        <div class="confirmation-details">
+            <div class="detail-item">
+                <span class="label">Livre:</span>
+                <span class="value">{{ issue.book.title }}</span>
+            </div>
+            <div class="detail-item">
+                <span class="label">Emprunteur:</span>
+                <span class="value">{{ issue.borrower.get_full_name }}</span>
+            </div>
+            <div class="detail-item">
+                <span class="label">Date d'emprunt:</span>
+                <span class="value">{{ issue.issue_date|date:"d F Y" }}</span>
+            </div>
+            <div class="detail-item">
+                <span class="label">Date prévue:</span>
+                <span class="value">{{ issue.due_date|date:"d F Y" }}</span>
+            </div>
+            
+            {% now "Y-m-d" as today_str %}
+            {% if issue.due_date|date:"Y-m-d" < today_str %}
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle"></i> Ce livre est en retard. Une amende peut être appliquée.
+            </div>
+            {% endif %}
+        </div>
+        
+        <form method="post" class="form">
+            {% csrf_token %}
+            <p>Êtes-vous sûr de vouloir marquer ce livre comme retourné ?</p>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-success btn-lg">
+                    <i class="fas fa-check"></i> Confirmer le Retour
+                </button>
+                <a href="{% url 'library:active_issues' %}" class="btn btn-outline">
+                    <i class="fas fa-times"></i> Annuler
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.form-container { max-width: 600px; margin: 0 auto; }
+.confirmation-details { background: #f9f9f9; padding: 1.5rem; border-radius: 8px; margin-bottom: 2rem; }
+.detail-item { display: flex; margin-bottom: 0.5rem; }
+.detail-item .label { width: 150px; font-weight: 600; color: #666; }
+.detail-item .value { flex: 1; }
+
+.alert { padding: 1rem; border-radius: 4px; margin-top: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+.alert-warning { background: #fff3e0; color: #e65100; border: 1px solid #ffe0b2; }
+
+.form-actions { display: flex; gap: 1rem; margin-top: 2rem; }
+</style>
+{% endblock %}

@@ -1,0 +1,241 @@
+{% extends 'base.html' %}
+
+{% block title %}Analyses des Évaluations{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-chart-line"></i> Analyses des Résultats</h1>
+</div>
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon"><i class="fas fa-clipboard-list"></i></div>
+        <div class="stat-info">
+            <h3>{{ total_assessments }}</h3>
+            <p>Évaluations Totales</p>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="stat-info">
+            <h3>{{ total_grades }}</h3>
+            <p>Notes Attribuées</p>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon"><i class="fas fa-star"></i></div>
+        <div class="stat-info">
+            <h3>{{ avg_score|floatformat:1 }}</h3>
+            <p>Moyenne Globale</p>
+        </div>
+    </div>
+</div>
+
+<div class="analytics-grid">
+    <!-- Grade Distribution -->
+    <div class="card">
+        <h2>Distribution des Grades</h2>
+        <div class="chart-container">
+            {% for item in grade_distribution %}
+            {% if item.grade %}
+            <div class="bar-item">
+                <div class="bar-label">{{ item.grade }}</div>
+                <div class="bar-track">
+                    <div class="bar-fill grade-{{ item.grade }}" style="width: {{ item.count }}0px; max-width: 100%;"></div>
+                </div>
+                <div class="bar-value">{{ item.count }}</div>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    
+    <!-- Subject Performance -->
+    <div class="card">
+        <h2>Performance par Matière</h2>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Matière</th>
+                        <th>Évaluations</th>
+                        <th>Moyenne</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for subject in subject_performance %}
+                    <tr>
+                        <td>{{ subject.subject__subject_name }}</td>
+                        <td>{{ subject.count }}</td>
+                        <td>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar" style="width: {{ subject.avg_marks }}%;"></div>
+                                <span class="progress-label">{{ subject.avg_marks|floatformat:1 }}</span>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Top Students -->
+<div class="card" style="margin-top: 2rem;">
+    <h2><i class="fas fa-trophy"></i> Top 10 Étudiants</h2>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Rang</th>
+                    <th>Étudiant</th>
+                    <th>Moyenne Générale</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in top_students %}
+                <tr>
+                    <td>
+                        {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}
+                    </td>
+                    <td>{{ student.student__user_profile__user__first_name }} {{ student.student__user_profile__user__last_name }}</td>
+                    <td><strong>{{ student.avg|floatformat:2 }}</strong></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+.page-header {
+    margin-bottom: 2rem;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 8px;
+    padding: 1.5rem;
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    border: 1px solid #eee;
+}
+
+.stat-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: #e3f2fd;
+    color: #1976d2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+.stat-info h3 {
+    margin: 0;
+    font-size: 2rem;
+    color: #333;
+}
+
+.stat-info p {
+    margin: 0;
+    color: #666;
+}
+
+.analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 2rem;
+}
+
+.chart-container {
+    padding: 1rem 0;
+}
+
+.bar-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.bar-label {
+    width: 40px;
+    font-weight: 600;
+}
+
+.bar-track {
+    flex: 1;
+    background: #f5f5f5;
+    height: 24px;
+    border-radius: 12px;
+    margin: 0 1rem;
+    overflow: hidden;
+}
+
+.bar-fill {
+    height: 100%;
+    background: #2196F3;
+    border-radius: 12px;
+}
+
+.bar-fill.grade-A\+, .bar-fill.grade-A { background: #4caf50; }
+.bar-fill.grade-B\+, .bar-fill.grade-B { background: #2196F3; }
+.bar-fill.grade-C\+, .bar-fill.grade-C { background: #ff9800; }
+.bar-fill.grade-D, .bar-fill.grade-F { background: #f44336; }
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    background: #f9f9f9;
+    padding: 0.75rem;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 2px solid #ddd;
+}
+
+.data-table td {
+    padding: 0.75rem;
+    border-bottom: 1px solid #eee;
+}
+
+.progress-bar-container {
+    position: relative;
+    height: 20px;
+    background: #eee;
+    border-radius: 10px;
+    overflow: hidden;
+    width: 100%;
+}
+
+.progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #2196F3, #64b5f6);
+}
+
+.progress-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #333;
+}
+</style>
+{% endblock %}

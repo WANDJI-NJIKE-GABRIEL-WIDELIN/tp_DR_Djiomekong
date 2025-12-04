@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block title %}Statistiques Présence - Analytics{% endblock %}
+
+{% block extra_css %}
+<style>
+    .risk-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 1rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    .risk-critical { background: #fee; color: #dc2626; }
+    .risk-high { background: #fef3cd; color: #d97706; }
+    .risk-medium { background: #fef3e7; color: #f59e0b; }
+    
+    .student-card {
+        background: white;
+        border-radius: 0.5rem;
+        padding: 1rem;
+        margin-bottom: 0.75rem;
+        border-left: 4px solid;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+    }
+    .student-critical { border-color: #dc2626; }
+    .student-high { border-color: #f59e0b; }
+    .student-medium { border-color: #fbbf24; }
+    
+    .class-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .class-table th, .class-table td {
+        padding: 0.75rem;
+        text-align: left;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    .class-table th {
+        background: #f8f9fa;
+        font-weight: 600;
+        color: #1e293b;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-4" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 2rem; border-radius: 1rem;">
+        <h1><i class="fas fa-clipboard-check"></i> Statistiques de Présence</h1>
+        <p style="opacity: 0.9; margin: 0;">Analyse détaillée avec détection d'étudiants à risque</p>
+    </div>
+
+    <!-- Retour -->
+    <div class="mb-3">
+        <a href="{% url 'analytics:dashboard' %}" class="btn btn-outline">
+            <i class="fas fa-arrow-left"></i> Retour au Dashboard
+        </a>
+    </div>
+
+    <!-- KPI Présence -->
+    <div class="card mb-4" style="background: linear-gradient(135deg, #f8f9fa 0%, #e5e7eb 100%);">
+        <div class="card-body text-center">
+            <div style="font-size: 0.95rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">
+                Taux de Présence Moyen (30 jours)
+            </div>
+            <div style="font-size: 3.5rem; font-weight: 700; color: {% if avg_rate >= 85 %}#10b981{% elif avg_rate >= 75 %}#f59e0b{% else %}#dc2626{% endif %};">
+                {{ avg_rate }}%
+            </div>
+        </div>
+    </div>
+
+    <!-- Recommandations -->
+    {% if recommendations %}
+    <div class="card mb-4">
+        <h3 class="card-title"><i class="fas fa-exclamation-triangle"></i> Actions Prioritaires</h3>
+        <div class="card-body">
+            {% for rec in recommendations %}
+            <div style="border-left: 4px solid {% if rec.priority == 'urgent' %}#dc2626{% else %}#f59e0b{% endif %}; padding: 1rem; margin-bottom: 1rem; background: {% if rec.priority == 'urgent' %}#fee{% else %}#fef3cd{% endif %}; border-radius: 0.5rem;">
+                <div style="display: flex; align-items: center; margin-bottom: 0.5rem;">
+                    <i class="fas fa-flag" style="margin-right: 0.5rem;"></i>
+                    <strong>{{ rec.title }}</strong>
+                </div>
+                <p style="margin: 0; color: #475569;">{{ rec.action }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Graphique Tendance -->
+    <div class="card mb-4">
+        <h3 class="card-title"><i class="fas fa-chart-line"></i> Évolution du Taux de Présence</h3>
+        <div class="card-body">
+            <canvas id="attendanceChart" height="250"></canvas>
+            <div style="margin-top: 1rem; padding: 1rem; background: #f8f9fa; border-radius: 0.5rem;">
+                <strong>Seuils d'alerte :</strong>
+                <ul style="margin: 0.5rem 0 0; font-size: 0.9rem; color: #475569;">
+                    <li><span style="color: #10b981;">●</span> <strong>Vert (≥85%)</strong> : Excellent</li>
+                    <li><span style="color: #f59e0b;">●</span> <strong>Orange (75-85%)</strong> : Attention requise</li>
+                    <li><span style="color: #dc2626;">●</span> <strong>Rouge (<75%)</strong> : Alerte critique</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Étudiants à Risque -->
+    {% if students_at_risk %}
+    <div class="card mb-4">
+        <h3 class="card-title">
+            <i class="fas fa-user-times"></i> Étudiants à Risque ({{ total_at_risk }} total)
+            {% if total_at_risk > 20 %}<small style="color: #64748b;">- Affichage des 20 premiers</small>{% endif %}
+        </h3>
+        <div class="card-body">
+            {% for student in students_at_risk %}
+            <div class="student-card student-{{ student.risk_level }}">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 200px;">
+                        <strong style="font-size: 1.05rem; color: #1e293b;">{{ student.name }}</strong>
+                        <div style="color: #64748b; font-size: 0.9rem;">{{ student.class }}</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <span class="risk-badge risk-{{ student.risk_level }}">{{ student.risk_level|upper }}</span>
+                        <div style="font-size: 1.5rem; font-weight: 700; color: {% if student.risk_level == 'critical' %}#dc2626{% elif student.risk_level == 'high' %}#f59e0b{% else %}#fbbf24{% endif %}; margin-top: 0.25rem;">
+                            {{ student.rate }}%
+                        </div>
+                        <div style="font-size: 0.85rem; color: #64748b;">
+                            {{ student.days_present }}/{{ student.days_total }} jours
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% else %}
+    <div class="card mb-4">
+        <div class="card-body text-center" style="padding: 3rem;">
+            <i class="fas fa-check-circle" style="font-size: 3rem; color: #10b981; margin-bottom: 1rem;"></i>
+            <h3 style="color: #10b981;">Aucun Étudiant à Risque</h3>
+            <p style="color: #64748b;">Tous les étudiants ont un taux de présence ≥ 80%</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Comparaison par Classe -->
+    {% if class_stats %}
+    <div class="card">
+        <h3 class="card-title"><i class="fas fa-th-list"></i> Comparaison par Classe</h3>
+        <div class="card-body">
+            <table class="class-table">
+                <thead>
+                    <tr>
+                        <th>Classe</th>
+                        <th style="text-align: center;">Taux de Présence</th>
+                        <th style="text-align: center;">Jours Présents</th>
+                        <th style="text-align: center;">Total Jours</th>
+                        <th style="text-align: center;">État</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cls in class_stats %}
+                    <tr>
+                        <td><strong>{{ cls.name }}</strong></td>
+                        <td style="text-align: center;">
+                            <strong style="color: {% if cls.rate >= 85 %}#10b981{% elif cls.rate >= 75 %}#f59e0b{% else %}#dc2626{% endif %};">
+                                {{ cls.rate }}%
+                            </strong>
+                        </td>
+                        <td style="text-align: center;">{{ cls.present }}</td>
+                        <td style="text-align: center;">{{ cls.total }}</td>
+                        <td style="text-align: center;">
+                            {% if cls.rate >= 85 %}
+                            <span style="color: #10b981;"><i class="fas fa-check-circle"></i> Excellent</span>
+                            {% elif cls.rate >= 75 %}
+                            <span style="color: #f59e0b;"><i class="fas fa-exclamation-circle"></i> Surveiller</span>
+                            {% else %}
+                            <span style="color: #dc2626;"><i class="fas fa-times-circle"></i> Alerte</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    const rates = {{ rates|safe }};
+    const backgroundColors = rates.map(rate => {
+        if (rate >= 85) return 'rgba(16, 185, 129, 0.1)';
+        if (rate >= 75) return 'rgba(245, 158, 11, 0.1)';
+        return 'rgba(220, 38, 38, 0.1)';
+    });
+    
+    const borderColor = rates.map(rate => {
+        if (rate >= 85) return 'rgba(16, 185, 129, 1)';
+        if (rate >= 75) return 'rgba(245, 158, 11, 1)';
+        return 'rgba(220, 38, 38, 1)';
+    });
+
+    const ctx = document.getElementById('attendanceChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ dates|safe }},
+            datasets: [{
+                label: 'Taux de présence (%)',
+                data: rates,
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 4,
+                pointBackgroundColor: borderColor,
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.parsed.y.toFixed(1) + '%';
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: {
+                        callback: function(value) {
+                            return value + '%';
+                        }
+                    },
+                    grid: {
+                        color: function(context) {
+                            if (context.tick.value === 85) return 'rgba(16, 185, 129, 0.3)';
+                            if (context.tick.value === 75) return 'rgba(220, 38, 38, 0.3)';
+                            return 'rgba(0,0,0,0.05)';
+                        },
+                        lineWidth: function(context) {
+                            if (context.tick.value === 85 || context.tick.value === 75) return 2;
+                            return 1;
+                        }
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

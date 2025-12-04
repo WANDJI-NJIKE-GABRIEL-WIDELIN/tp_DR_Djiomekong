@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}Gestion de la Paie{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-file-invoice-dollar"></i> Gestion de la Paie</h1>
+    <div class="header-actions">
+        <a href="{% url 'staff_management:generate_payroll' %}" class="btn btn-primary">
+            <i class="fas fa-cogs"></i> Générer la Paie
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>Historique des Paiements</h3>
+    </div>
+    <div class="card-body">
+        {% if slips %}
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Période</th>
+                        <th>Employé</th>
+                        <th>Salaire de Base</th>
+                        <th>Allocations</th>
+                        <th>Déductions</th>
+                        <th>Salaire Net</th>
+                        <th>Date Génération</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for slip in slips %}
+                    <tr>
+                        <td><strong>{{ slip.month }}/{{ slip.year }}</strong></td>
+                        <td>{{ slip.staff.user_profile.user.get_full_name }}</td>
+                        <td>{{ slip.basic_salary }} €</td>
+                        <td>{{ slip.allowances }} €</td>
+                        <td>{{ slip.deductions }} €</td>
+                        <td class="font-weight-bold text-success">{{ slip.net_salary }} €</td>
+                        <td>{{ slip.generated_date|date:"d/m/Y" }}</td>
+                        <td>
+                            {% if slip.is_paid %}
+                            <span class="badge badge-success">Payé</span>
+                            {% else %}
+                            <span class="badge badge-warning">En Attente</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="#" class="btn btn-sm btn-outline"><i class="fas fa-print"></i></a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-file-invoice"></i>
+            <p>Aucune fiche de paie générée.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+.card { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); overflow: hidden; }
+.card-header { padding: 1rem 1.5rem; border-bottom: 1px solid #eee; background: #fcfcfc; }
+.card-header h3 { margin: 0; font-size: 1.1rem; }
+.card-body { padding: 1.5rem; }
+
+.table th { background: #f9f9f9; color: #555; font-weight: 600; }
+.text-success { color: #2e7d32; }
+.badge { padding: 0.3rem 0.6rem; border-radius: 4px; font-size: 0.8rem; }
+.badge-success { background: #e8f5e9; color: #2e7d32; }
+.badge-warning { background: #fff3e0; color: #ef6c00; }
+
+.empty-state { text-align: center; padding: 3rem; color: #888; }
+.empty-state i { font-size: 3rem; margin-bottom: 1rem; color: #ddd; }
+</style>
+{% endblock %}

@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+
+{% block title %}Notes - {{ student.get_full_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'assessment:assessment_list' %}"><i class="fas fa-clipboard-list"></i> Évaluations</a>
+    <span>/</span>
+    <span>{{ student.get_full_name }}</span>
+</div>
+
+<div class="page-header">
+    <h1><i class="fas fa-user-graduate"></i> Notes de {{ student.get_full_name }}</h1>
+</div>
+
+<!-- Filters -->
+<div class="card" style="margin-bottom: 2rem;">
+    <form method="get" class="filter-form">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="term">Trimestre</label>
+                <select name="term" id="term" class="form-control" onchange="this.form.submit()">
+                    <option value="">Tous les trimestres</option>
+                    {% for key, value in terms %}
+                    <option value="{{ key }}" {% if term_filter == key %}selected{% endif %}>{{ value }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="year">Année Académique</label>
+                <input type="text" name="year" id="year" class="form-control" 
+                       value="{{ year_filter }}" onchange="this.form.submit()">
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Overall Stats -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon"><i class="fas fa-percentage"></i></div>
+        <div class="stat-info">
+            <h3>{{ avg_percentage }}%</h3>
+            <p>Moyenne Générale</p>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon"><i class="fas fa-clipboard-check"></i></div>
+        <div class="stat-info">
+            <h3>{{ assessments.count }}</h3>
+            <p>Évaluations</p>
+        </div>
+    </div>
+</div>
+
+<!-- Grades by Subject -->
+{% if grades_by_subject %}
+    {% for subject_name, subject_assessments in grades_by_subject.items %}
+    <div class="card" style="margin-bottom: 1.5rem;">
+        <div class="card-header">
+            <h2>{{ subject_name }}</h2>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Trimestre</th>
+                        <th>Note</th>
+                        <th>Pourcentage</th>
+                        <th>Grade</th>
+                        <th>Remarques</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for assessment in subject_assessments %}
+                    <tr>
+                        <td>{{ assessment.date_conducted|date:"d/m/Y" }}</td>
+                        <td><span class="badge badge-type">{{ assessment.get_assessment_type_display }}</span></td>
+                        <td>{{ assessment.term }}er Trim.</td>
+                        <td>
+                            <strong>{{ assessment.marks_obtained|floatformat:1 }}</strong> / {{ assessment.maximum_marks|floatformat:0 }}
+                        </td>
+                        <td>
+                            {% widthratio assessment.marks_obtained assessment.maximum_marks 100 %}%
+                        </td>
+                        <td>
+                            <span class="badge badge-grade {{ assessment.grade }}">{{ assessment.grade }}</span>
+                        </td>
+                        <td>
+                            {% if assessment.remarks %}
+                            {{ assessment.remarks }}
+                            {% else %}
+                            <em class="text-muted">-</em>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-clipboard" style="font-size: 4rem; opacity: 0.3;"></i>
+    <h3>Aucune note disponible</h3>
+    <p>Aucune évaluation n'a été enregistrée pour les critères sélectionnés.</p>
+</div>
+{% endif %}
+
+<style>
+.page-header {
+    margin-bottom: 2rem;
+}
+
+.filter-form .form-row {
+    display: flex;
+    gap: 1rem;
+}
+
+.filter-form .form-group {
+    flex: 1;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 8px;
+    padding: 1.5rem;
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    border: 1px solid #eee;
+}
+
+.stat-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: #e3f2fd;
+    color: #1976d2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+.stat-info h3 {
+    margin: 0;
+    font-size: 2rem;
+    color: #333;
+}
+
+.stat-info p {
+    margin: 0;
+    color: #666;
+}
+
+.card-header {
+    border-bottom: 1px solid #eee;
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+}
+
+.card-header h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    color: #2196F3;
+}
+
+.badge-type {
+    background: #f5f5f5;
+    color: #666;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+}
+
+.badge-grade {
+    padding: 0.25rem 0.75rem;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 0.875rem;
+}
+
+.badge-grade.A\+, .badge-grade.A, .badge-grade.A- { background: #e8f5e9; color: #2e7d32; }
+.badge-grade.B\+, .badge-grade.B, .badge-grade.B- { background: #e3f2fd; color: #1565c0; }
+.badge-grade.C\+, .badge-grade.C { background: #fff3e0; color: #e65100; }
+.badge-grade.D { background: #fff8e1; color: #fbc02d; }
+.badge-grade.F { background: #ffebee; color: #c62828; }
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    background: #f9f9f9;
+    padding: 0.75rem;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 2px solid #ddd;
+}
+
+.data-table td {
+    padding: 0.75rem;
+    border-bottom: 1px solid #eee;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+}
+
+.empty-state h3 {
+    margin-top: 1rem;
+    color: #555;
+}
+
+.empty-state p {
+    color: #777;
+}
+</style>
+{% endblock %}

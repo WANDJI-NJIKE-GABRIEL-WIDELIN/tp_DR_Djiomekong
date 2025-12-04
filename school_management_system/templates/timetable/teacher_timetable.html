@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block title %}Mon Emploi du Temps{% endblock %}
+
+{% block content %}
+<div class="breadcrumb no-print">
+    <a href="{% url 'timetable:timetable_list' %}"><i class="fas fa-calendar-alt"></i> Emplois du Temps</a>
+    <span>/</span>
+    <span>{{ teacher.get_full_name }}</span>
+</div>
+
+<div class="page-header">
+    <h1><i class="fas fa-chalkboard-teacher"></i> Emploi du Temps - {{ teacher.get_full_name }}</h1>
+    <div class="actions no-print">
+        <button onclick="window.print()" class="btn btn-secondary">
+            <i class="fas fa-print"></i> Imprimer
+        </button>
+    </div>
+</div>
+
+<div class="timetable-container">
+    {% for day_code, day_data in timetable_by_day.items %}
+    <div class="day-column">
+        <div class="day-header">{{ day_data.name }}</div>
+        <div class="day-content">
+            {% if day_data.entries %}
+                {% for entry in day_data.entries %}
+                <div class="timetable-entry type-{{ entry.period_type }}">
+                    <div class="entry-time">
+                        {{ entry.start_time|time:"H:i" }} - {{ entry.end_time|time:"H:i" }}
+                    </div>
+                    <div class="entry-subject">
+                        {% if entry.subject %}
+                        {{ entry.subject.subject_name }}
+                        {% else %}
+                        {{ entry.get_period_type_display }}
+                        {% endif %}
+                    </div>
+                    <div class="entry-class">
+                        <i class="fas fa-users"></i> {{ entry.class_name.class_name }}
+                    </div>
+                    {% if entry.room_number %}
+                    <div class="entry-room">
+                        <i class="fas fa-map-marker-alt"></i> {{ entry.room_number }}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-day">Aucun cours</div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<style>
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.timetable-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    overflow-x: auto;
+}
+
+.day-column {
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    min-width: 200px;
+}
+
+.day-header {
+    background: #673ab7;
+    color: white;
+    padding: 1rem;
+    text-align: center;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.day-content {
+    padding: 1rem;
+    min-height: 200px;
+}
+
+.timetable-entry {
+    background: #f5f5f5;
+    border-left: 4px solid #ccc;
+    padding: 0.75rem;
+    margin-bottom: 1rem;
+    border-radius: 4px;
+}
+
+.timetable-entry.type-lecture { border-left-color: #673ab7; background: #ede7f6; }
+.timetable-entry.type-practical { border-left-color: #4caf50; background: #e8f5e9; }
+.timetable-entry.type-break { border-left-color: #ff9800; background: #fff3e0; opacity: 0.8; }
+
+.entry-time {
+    font-size: 0.8rem;
+    color: #666;
+    margin-bottom: 0.25rem;
+    font-weight: 600;
+}
+
+.entry-subject {
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin-bottom: 0.5rem;
+    color: #333;
+}
+
+.entry-class, .entry-room {
+    font-size: 0.85rem;
+    color: #555;
+    margin-bottom: 0.25rem;
+}
+
+.entry-class i, .entry-room i {
+    width: 16px;
+    color: #999;
+}
+
+.empty-day {
+    text-align: center;
+    color: #999;
+    padding: 2rem 0;
+    font-style: italic;
+}
+
+@media print {
+    .no-print { display: none !important; }
+    .timetable-container { display: flex; gap: 0.5rem; }
+    .day-column { flex: 1; box-shadow: none; border: 1px solid #ddd; }
+    .day-header { background: #eee !important; color: black !important; border-bottom: 1px solid #ccc; }
+    .timetable-entry { break-inside: avoid; border: 1px solid #ccc; }
+    body { background: white; }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,291 @@
+{% extends 'base.html' %}
+
+{% block title %}Ma Présence - Enseignant{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-user-clock"></i> Ma Présence</h1>
+</div>
+
+<!-- Today's Attendance Card -->
+<div class="today-card">
+    <h2>Aujourd'hui - {{ today|date:"l d F Y" }}</h2>
+    
+    {% if today_attendance %}
+    <div class="attendance-status">
+        {% if today_attendance.check_in %}
+        <div class="status-item">
+            <i class="fas fa-sign-in-alt"></i>
+            <div>
+                <strong>Entrée</strong>
+                <p>{{ today_attendance.check_in|time:"H:i" }}</p>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if today_attendance.check_out %}
+        <div class="status-item">
+            <i class="fas fa-sign-out-alt"></i>
+            <div>
+                <strong>Sortie</strong>
+                <p>{{ today_attendance.check_out|time:"H:i" }}</p>
+            </div>
+        </div>
+        <div class="status-item">
+            <i class="fas fa-hourglass-half"></i>
+            <div>
+                <strong>Durée</strong>
+                <p>{{ today_attendance.working_hours }} heures</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    <!-- Clock In/Out Actions -->
+    <div class="actions">
+        {% if not today_attendance or not today_attendance.check_in %}
+        <form method="post" style="display: inline;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="check_in">
+            <button type="submit" class="btn btn-success btn-lg">
+                <i class="fas fa-sign-in-alt"></i> Pointer l'Entrée
+            </button>
+        </form>
+        {% elif not today_attendance.check_out %}
+        <form method="post" style="display: inline;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="check_out">
+            <button type="submit" class="btn btn-danger btn-lg">
+                <i class="fas fa-sign-out-alt"></i> Pointer la Sortie
+            </button>
+        </form>
+        {% else %}
+        <div class="completed-badge">
+            <i class="fas fa-check-circle"></i> Présence complète pour aujourd'hui
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Monthly Summary -->
+<div class="card" style="margin-top: 2rem;">
+    <h2><i class="fas fa-calendar-alt"></i> Résumé du Mois</h2>
+    
+    <div class="monthly-stats">
+        <div class="stat-box">
+            <div class="stat-icon"><i class="fas fa-calendar-check"></i></div>
+            <div class="stat-info">
+                <h3>{{ monthly_attendance.count }}</h3>
+                <p>Jours travaillés</p>
+            </div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-icon"><i class="fas fa-clock"></i></div>
+            <div class="stat-info">
+                <h3>{{ total_hours }}</h3>
+                <p>Heures totales</p>
+            </div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+            <div class="stat-info">
+                <h3>{% if monthly_attendance.count > 0 %}{{ total_hours|floatformat:1|default:"0" }}{% else %}0{% endif %}</h3>
+                <p>Moyenne/jour</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Attendance History -->
+<div class="card" style="margin-top: 2rem;">
+    <h2><i class="fas fa-history"></i> Historique de Présence</h2>
+    
+    {% if monthly_attendance %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Entrée</th>
+                    <th>Sortie</th>
+                    <th>Durée (heures)</th>
+                    <th>Statut</th>
+                    <th>Remarques</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for attendance in monthly_attendance %}
+                <tr>
+                    <td>{{ attendance.date|date:"d/m/Y - l" }}</td>
+                    <td>{{ attendance.check_in|time:"H:i" }}</td>
+                    <td>
+                        {% if attendance.check_out %}
+                        {{ attendance.check_out|time:"H:i" }}
+                        {% else %}
+                        <em class="text-muted">-</em>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if attendance.working_hours %}
+                        {{ attendance.working_hours }}h
+                        {% else %}
+                        <em class="text-muted">-</em>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge badge-{{ attendance.status }}">{{ attendance.get_status_display }}</span></td>
+                    <td>
+                        {% if attendance.remarks %}
+                        {{ attendance.remarks }}
+                        {% else %}
+                        <em class="text-muted">-</em>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-center text-muted" style="padding: 2rem;">Aucun historique pour ce mois.</p>
+    {% endif %}
+</div>
+
+<style>
+.page-header {
+    margin-bottom: 2rem;
+}
+
+.today-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 12px;
+    padding: 2rem;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+
+.today-card h2 {
+    margin: 0 0 1.5rem 0;
+    text-transform: capitalize;
+}
+
+.attendance-status {
+    display: flex;
+    gap: 2rem;
+    margin-bottom: 1.5rem;
+}
+
+.status-item {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    background: rgba(255,255,255,0.1);
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+}
+
+.status-item i {
+    font-size: 2rem;
+}
+
+.status-item strong {
+    display: block;
+    font-size: 0.875rem;
+    margin-bottom: 0.25rem;
+}
+
+.status-item p {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.actions {
+    text-align: center;
+}
+
+.completed-badge {
+    display: inline-block;
+    padding: 1rem 2rem;
+    background: rgba(76, 175, 80, 0.2);
+    border: 2px solid #4caf50;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+.monthly-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+}
+
+.stat-box {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    padding: 1.5rem;
+    background: #f9f9f9;
+    border-radius: 8px;
+    border: 2px solid #eee;
+}
+
+.stat-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+.stat-info h3 {
+    margin: 0;
+    font-size: 2rem;
+    color: #333;
+}
+
+.stat-info p {
+    margin: 0;
+    color: #666;
+    font-size: 0.875rem;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    background: #f5f5f5;
+    padding: 0.75rem;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 2px solid #ddd;
+}
+
+.data-table td {
+    padding: 0.75rem;
+    border-bottom: 1px solid #eee;
+}
+
+.data-table tbody tr:hover {
+    background: #f9f9f9;
+}
+
+.badge-present { background: #e8f5e9; color: #2e7d32; padding: 0.25rem 0.5rem; border-radius: 4px; }
+.badge-absent { background: #ffebee; color: #c62828; padding: 0.25rem 0.5rem; border-radius: 4px; }
+.badge-late { background: #fff3e0; color: #e65100; padding: 0.25rem 0.5rem; border-radius: 4px; }
+
+.text-center {
+    text-align: center;
+}
+
+.text-muted {
+    color: #999;
+}
+</style>
+{% endblock %}

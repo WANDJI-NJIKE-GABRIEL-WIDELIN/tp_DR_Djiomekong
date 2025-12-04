@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block title %}Supprimer l'Événement{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'events:event_list' %}"><i class="far fa-calendar-alt"></i> Calendrier</a>
+    <span>/</span>
+    <span>Supprimer</span>
+</div>
+
+<div class="form-container">
+    <div class="card">
+        <h1><i class="fas fa-trash-alt"></i> Supprimer l'Événement</h1>
+        
+        <div class="alert alert-danger">
+            <i class="fas fa-exclamation-triangle"></i> Attention : Cette action est irréversible.
+        </div>
+        
+        <p>Êtes-vous sûr de vouloir supprimer l'événement <strong>"{{ event.event_title }}"</strong> prévu le {{ event.start_date|date:"d F Y" }} ?</p>
+        
+        <form method="post" class="form">
+            {% csrf_token %}
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-danger btn-lg">
+                    <i class="fas fa-trash"></i> Confirmer la Suppression
+                </button>
+                <a href="{% url 'events:event_detail' event.id %}" class="btn btn-outline">
+                    <i class="fas fa-times"></i> Annuler
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.form-container { max-width: 600px; margin: 0 auto; }
+.alert { padding: 1rem; border-radius: 4px; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; }
+.alert-danger { background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; }
+.form-actions { display: flex; gap: 1rem; margin-top: 2rem; }
+</style>
+{% endblock %}

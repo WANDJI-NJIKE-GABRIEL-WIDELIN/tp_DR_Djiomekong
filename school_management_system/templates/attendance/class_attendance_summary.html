@@ -1,0 +1,298 @@
+{% extends 'base.html' %}
+
+{% block title %}Résumé Présence - {{ class.class_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'academic:class_list' %}"><i class="fas fa-chalkboard"></i> Classes</a>
+    <span>/</span>
+    <a href="{% url 'academic:class_detail' class.id %}">{{ class.class_name }}</a>
+    <span>/</span>
+    <span>Présence</span>
+</div>
+
+<div class="page-header">
+    <h1><i class="fas fa-chart-pie"></i> Résumé de Présence - {{ class.class_name }}</h1>
+</div>
+
+<!-- Overall Stats Card -->
+<div class="overall-card">
+    <div class="overall-icon">
+        <i class="fas fa-percentage"></i>
+    </div>
+    <div class="overall-info">
+        <h2>{{ overall_percent }}%</h2>
+        <p>Taux de présence global de la classe</p>
+        <small>Basé sur les {{ days }} derniers jours</small>
+    </div>
+    <div class="overall-count">
+        <p><strong>{{ total_students }}</strong> étudiants</p>
+    </div>
+</div>
+
+<!-- Period Selector -->
+<div class="card" style="margin: 2rem 0;">
+    <form method="get" class="form-inline">
+        <label for="days">Période:</label>
+        <select name="days" id="days" class="form-control" onchange="this.form.submit()">
+            <option value="7" {% if days == 7 %}selected{% endif %}>7 derniers jours</option>
+            <option value="30" {% if days == 30 %}selected{% endif %}>30 derniers jours</option>
+            <option value="90" {% if days == 90 %}selected{% endif %}>90 derniers jours</option>
+            <option value="180" {% if days == 180 %}selected{% endif %}>6 mois</option>
+            <option value="365" {% if days == 365 %}selected{% endif %}>1 an</option>
+        </select>
+    </form>
+</div>
+
+<!-- Low Attendance Alerts -->
+{% if low_attendance_students %}
+<div class="alert alert-warning">
+    <h3><i class="fas fa-exclamation-triangle"></i> Alertes de Présence Faible</h3>
+    <p>{{ low_attendance_students|length }} étudiant(s) avec un taux de présence inférieur à 75%:</p>
+    <ul>
+        {% for data in low_attendance_students %}
+        <li>
+            <strong>{{ data.student.get_full_name }}</strong> - {{ data.percent }}% 
+            ({{ data.present }}/{{ data.total }})
+            <a href="{% url 'attendance:student_attendance' data.student.id %}" class="btn btn-sm btn-link">
+                Voir détails
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<!-- Student Attendance Ranking -->
+<div class="card">
+    <h2><i class="fas fa-trophy"></i> Classement des Étudiants par Présence</h2>
+    {% if students_stats %}
+    <div class="table-responsive">
+        <table class="ranking-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Étudiant</th>
+                    <th>Total Jours</th>
+                    <th>Présent</th>
+                    <th>Absent</th>
+                    <th>Retard</th>
+                    <th>Taux de Présence</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for data in students_stats %}
+                <tr class="{% if data.percent < 75 %}low-attendance{% endif %}">
+                    <td>
+                        {% if forloop.counter == 1 %}
+                        <span class="rank rank-1"><i class="fas fa-trophy"></i></span>
+                        {% elif forloop.counter == 2 %}
+                        <span class="rank rank-2"><i class="fas fa-medal"></i></span>
+                        {% elif forloop.counter == 3 %}
+                        <span class="rank rank-3"><i class="fas fa-award"></i></span>
+                        {% else %}
+                        {{ forloop.counter }}
+                        {% endif %}
+                    </td>
+                    <td>
+                        <strong>{{ data.student.get_full_name }}</strong>
+                    </td>
+                    <td>{{ data.total }}</td>
+                    <td><span class="badge badge-present">{{ data.present }}</span></td>
+                    <td><span class="badge badge-absent">{{ data.absent }}</span></td>
+                    <td><span class="badge badge-late">{{ data.late }}</span></td>
+                    <td>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" style="width: {{ data.percent }}%;"></div>
+                            <span class="progress-label">{{ data.percent }}%</span>
+                        </div>
+                    </td>
+                    <td>
+                        <a href="{% url 'attendance:student_attendance' data.student.id %}" class="btn btn-sm btn-primary">
+                            <i class="fas fa-eye"></i> Détails
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-center text-muted" style="padding: 2rem;">Aucune donnée de présence disponible.</p>
+    {% endif %}
+</div>
+
+<style>
+.breadcrumb {
+    margin-bottom: 1.5rem;
+    color: #666;
+}
+
+.breadcrumb a {
+    color: #2196F3;
+    text-decoration: none;
+}
+
+.breadcrumb span {
+    margin: 0 0.5rem;
+}
+
+.overall-card {
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    color: white;
+    border-radius: 12px;
+    padding: 2rem;
+    display: flex;
+    gap: 2rem;
+    align-items: center;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+
+.overall-icon {
+    width: 80px;
+    height: 80px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+}
+
+.overall-info {
+    flex: 1;
+}
+
+.overall-info h2 {
+    margin: 0;
+    font-size: 3rem;
+    font-weight: 700;
+}
+
+.overall-info p {
+    margin: 0.5rem 0 0 0;
+    font-size: 1.1rem;
+}
+
+.overall-info small {
+    opacity: 0.9;
+}
+
+.overall-count {
+    text-align: center;
+    border-left: 2px solid rgba(255,255,255,0.3);
+    padding-left: 2rem;
+}
+
+.overall-count p {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.form-inline {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.form-inline label {
+    font-weight: 600;
+}
+
+.alert {
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin: 2rem 0;
+}
+
+.alert h3 {
+    margin: 0 0 1rem 0;
+    color: #856404;
+}
+
+.alert ul {
+    margin: 0.5rem 0 0 0;
+    list-style-position: inside;
+}
+
+.alert li {
+    margin: 0.5rem 0;
+}
+
+.ranking-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.ranking-table th {
+    background: #f5f5f5;
+    padding: 0.75rem;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 2px solid #ddd;
+}
+
+.ranking-table td {
+    padding: 1rem 0.75rem;
+    border-bottom: 1px solid #eee;
+}
+
+.ranking-table tbody tr:hover {
+    background: #f9f9f9;
+}
+
+.ranking-table tbody tr.low-attendance {
+    background: #fff3e0;
+}
+
+.ranking-table tbody tr.low-attendance:hover {
+    background: #ffe0b2;
+}
+
+.rank {
+    font-size: 1.25rem;
+}
+
+.rank-1 { color: #ffd700; }
+.rank-2 { color: #c0c0c0; }
+.rank-3 { color: #cd7f32; }
+
+.badge-present { background: #e8f5e9; color: #2e7d32; padding: 0.25rem 0.5rem; border-radius: 4px; }
+.badge-absent { background: #ffebee; color: #c62828; padding: 0.25rem 0.5rem; border-radius: 4px; }
+.badge-late { background: #fff3e0; color: #e65100; padding: 0.25rem 0.5rem; border-radius: 4px; }
+
+.progress-bar-container {
+    position: relative;
+    height: 24px;
+    background: #eee;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #4caf50, #8bc34a);
+    transition: width 0.3s;
+}
+
+.progress-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+.text-center {
+    text-align: center;
+}
+
+.text-muted {
+    color: #999;
+}
+</style>
+{% endblock %}

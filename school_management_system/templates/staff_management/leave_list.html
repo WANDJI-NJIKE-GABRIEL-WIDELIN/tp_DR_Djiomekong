@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block title %}Gestion des Congés{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-calendar-check"></i> Gestion des Congés</h1>
+    {% if not is_admin %}
+    <div class="header-actions">
+        <a href="{% url 'staff_management:apply_leave' %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Demander un Congé
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<div class="leave-dashboard">
+    {% if is_admin %}
+    <!-- Vue Admin : Demandes en attente -->
+    <div class="card mb-4">
+        <div class="card-header bg-warning text-white">
+            <h3><i class="fas fa-clock"></i> Demandes en Attente ({{ pending_leaves.count }})</h3>
+        </div>
+        <div class="card-body">
+            {% if pending_leaves %}
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Demandeur</th>
+                            <th>Type</th>
+                            <th>Dates</th>
+                            <th>Durée</th>
+                            <th>Raison</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for leave in pending_leaves %}
+                        <tr>
+                            <td>
+                                <strong>{{ leave.staff.user_profile.user.get_full_name }}</strong><br>
+                                <small class="text-muted">{{ leave.staff.designation }}</small>
+                            </td>
+                            <td>{{ leave.get_leave_type_display }}</td>
+                            <td>{{ leave.start_date|date:"d/m/Y" }} - {{ leave.end_date|date:"d/m/Y" }}</td>
+                            <td>{{ leave.duration }} jours</td>
+                            <td>{{ leave.reason|truncatechars:50 }}</td>
+                            <td>
+                                <form method="post" action="{% url 'staff_management:approve_leave' leave.id %}" class="inline-form">
+                                    {% csrf_token %}
+                                    <button type="submit" name="action" value="approve" class="btn btn-success btn-sm" title="Approuver">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    <button type="submit" name="action" value="reject" class="btn btn-danger btn-sm" title="Rejeter">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted text-center py-3">Aucune demande en attente.</p>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Mes Congés (Pour tout le monde sauf admin pur) -->
+    {% if my_leaves %}
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-history"></i> Historique de mes Congés</h3>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Date Demande</th>
+                            <th>Type</th>
+                            <th>Période</th>
+                            <th>Durée</th>
+                            <th>Statut</th>
+                            <th>Approuvé Par</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for leave in my_leaves %}
+                        <tr>
+                            <td>{{ leave.applied_date|date:"d/m/Y" }}</td>
+                            <td>{{ leave.get_leave_type_display }}</td>
+                            <td>{{ leave.start_date|date:"d/m/Y" }} au {{ leave.end_date|date:"d/m/Y" }}</td>
+                            <td>{{ leave.duration }} jours</td>
+                            <td>
+                                <span class="badge badge-{{ leave.status }}">
+                                    {{ leave.get_status_display }}
+                                </span>
+                            </td>
+                            <td>{{ leave.approved_by.get_full_name|default:"-" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+.card { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); overflow: hidden; border: 1px solid #eee; }
+.card-header { padding: 1rem 1.5rem; border-bottom: 1px solid #eee; background: #fcfcfc; }
+.card-header h3 { margin: 0; font-size: 1.1rem; }
+.bg-warning { background: #FF9800 !important; color: white !important; }
+.bg-warning h3 { color: white; }
+.card-body { padding: 1.5rem; }
+
+.inline-form { display: inline-flex; gap: 0.5rem; }
+
+.badge { padding: 0.3rem 0.6rem; border-radius: 4px; font-size: 0.85rem; text-transform: uppercase; font-weight: 600; }
+.badge-pending { background: #fff3e0; color: #ef6c00; }
+.badge-approved { background: #e8f5e9; color: #2e7d32; }
+.badge-rejected { background: #ffebee; color: #c62828; }
+</style>
+{% endblock %}

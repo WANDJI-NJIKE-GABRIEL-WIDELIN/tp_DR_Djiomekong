@@ -1,0 +1,221 @@
+{% extends 'base.html' %}
+
+{% block title %}Ticket d'Admission{% endblock %}
+
+{% block content %}
+<div class="actions-bar no-print">
+    <a href="javascript:history.back()" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Retour</a>
+    <button onclick="window.print()" class="btn btn-primary"><i class="fas fa-print"></i> Imprimer Ticket</button>
+</div>
+
+<div class="hall-ticket-container">
+    <div class="ticket-header">
+        <div class="school-logo">
+            <i class="fas fa-university fa-3x"></i>
+        </div>
+        <div class="school-info">
+            <h1>Lycée d'Excellence</h1>
+            <p>Année Académique: {{ ticket.exam.academic_year }}</p>
+            <h2>TICKET D'ADMISSION / CONVOCATION</h2>
+        </div>
+        <div class="ticket-meta">
+            <div class="qr-placeholder">
+                <i class="fas fa-qrcode fa-3x"></i>
+            </div>
+        </div>
+    </div>
+    
+    <div class="student-info-grid">
+        <div class="info-group">
+            <label>Nom de l'Étudiant:</label>
+            <div class="value">{{ ticket.student.get_full_name }}</div>
+        </div>
+        <div class="info-group">
+            <label>Matricule:</label>
+            <div class="value">{{ ticket.student.admission_number }}</div>
+        </div>
+        <div class="info-group">
+            <label>Classe:</label>
+            <div class="value">{{ ticket.student.enrollments.first.student_class.class_name }}</div>
+        </div>
+        <div class="info-group">
+            <label>Examen:</label>
+            <div class="value">{{ ticket.exam.exam_name }}</div>
+        </div>
+        <div class="info-group">
+            <label>Centre d'Examen:</label>
+            <div class="value">{{ ticket.exam_center.center_name|default:"Centre Principal" }}</div>
+        </div>
+        <div class="info-group">
+            <label>Siège N°:</label>
+            <div class="value highlight">{{ ticket.seat_number }}</div>
+        </div>
+    </div>
+    
+    <div class="schedule-section">
+        <h3>Planning des Épreuves</h3>
+        <table class="schedule-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Heure</th>
+                    <th>Matière</th>
+                    <th>Durée</th>
+                    <th>Signature Surv.</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for schedule in schedules %}
+                <tr>
+                    <td>{{ schedule.exam_date|date:"d/m/Y" }}</td>
+                    <td>{{ schedule.start_time|time:"H:i" }}</td>
+                    <td>{{ schedule.subject.subject_name }}</td>
+                    <td>{{ schedule.duration }} min</td>
+                    <td></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <div class="instructions">
+        <h3>Instructions aux Candidats</h3>
+        <ul>
+            <li>Présentez ce ticket et votre carte d'étudiant à chaque épreuve.</li>
+            <li>Arrivez au moins 30 minutes avant le début de l'épreuve.</li>
+            <li>Les téléphones portables et appareils électroniques sont strictement interdits.</li>
+            <li>Tout comportement frauduleux entraînera l'annulation immédiate de l'examen.</li>
+        </ul>
+    </div>
+    
+    <div class="signatures">
+        <div class="sig-box">
+            <p>Signature de l'Étudiant</p>
+            <div class="sig-line"></div>
+        </div>
+        <div class="sig-box">
+            <p>Cachet de l'École</p>
+            <div class="sig-line"></div>
+        </div>
+        <div class="sig-box">
+            <p>Le Proviseur</p>
+            <div class="sig-line"></div>
+        </div>
+    </div>
+</div>
+
+<style>
+.actions-bar {
+    margin-bottom: 2rem;
+    display: flex;
+    gap: 1rem;
+}
+
+.hall-ticket-container {
+    background: white;
+    max-width: 210mm; /* A4 width */
+    margin: 0 auto;
+    padding: 2rem;
+    border: 2px solid #333;
+    position: relative;
+}
+
+.ticket-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #333;
+    padding-bottom: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.school-info {
+    text-align: center;
+}
+
+.school-info h1 { margin: 0; font-size: 1.8rem; text-transform: uppercase; }
+.school-info h2 { margin: 0.5rem 0 0; font-size: 1.4rem; color: #333; text-decoration: underline; }
+.school-info p { margin: 0.25rem 0; color: #666; }
+
+.student-info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    border: 1px solid #ddd;
+    padding: 1rem;
+    background: #f9f9f9;
+}
+
+.info-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.info-group label {
+    font-size: 0.8rem;
+    color: #666;
+    text-transform: uppercase;
+}
+
+.info-group .value {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #000;
+}
+
+.value.highlight {
+    color: #2196F3;
+    font-size: 1.2rem;
+}
+
+.schedule-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 2rem;
+}
+
+.schedule-table th, .schedule-table td {
+    border: 1px solid #333;
+    padding: 0.75rem;
+    text-align: left;
+}
+
+.schedule-table th {
+    background: #eee;
+    font-weight: 700;
+}
+
+.instructions {
+    font-size: 0.9rem;
+    margin-bottom: 3rem;
+}
+
+.instructions ul {
+    padding-left: 1.5rem;
+}
+
+.signatures {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4rem;
+}
+
+.sig-box {
+    text-align: center;
+    width: 200px;
+}
+
+.sig-line {
+    border-bottom: 1px solid #333;
+    margin-top: 3rem;
+}
+
+@media print {
+    body { background: white; }
+    .no-print { display: none !important; }
+    .hall-ticket-container { border: 2px solid #000; margin: 0; width: 100%; max-width: none; }
+    .student-info-grid { background: none; border: 1px solid #000; }
+}
+</style>
+{% endblock %}

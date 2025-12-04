@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Tableau de Bord - École Excellence{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-4" style="
+        background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 1rem;
+    ">
+        <div style="display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;">
+            {% if user.profile.profile_picture %}
+                <img src="{{ user.profile.profile_picture.url }}" 
+                     alt="{{ user.get_full_name }}"
+                     style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 4px solid rgba(255,255,255,0.3); box-shadow: 0 4px 12px rgba(0,0,0,0.2);">
+            {% else %}
+                <div style="width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 2rem; border: 4px solid rgba(255,255,255,0.3); box-shadow: 0 4px 12px rgba(0,0,0,0.2);">
+                    {{ user.first_name.0|upper }}{{ user.last_name.0|upper }}
+                </div>
+            {% endif %}
+            <div>
+                <h1 style="margin: 0;"><i class="fas fa-tachometer-alt"></i> Tableau de Bord</h1>
+                <p style="opacity: 0.9; margin: 0.5rem 0 0;">
+                    Bienvenue, <strong>{{ user.get_full_name|default:user.username }}</strong> !
+                    <span class="badge" style="background: rgba(255,255,255,0.2); margin-left: 0.5rem;">
+                        {{ user_profile.get_user_type_display }}
+                    </span>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Widgets basés sur le type d'utilisateur -->
+    {% if user_profile.user_type == 'student' and student %}
+    <div class="row">
+        <div class="col-12 col-md-6 col-lg-3 mb-4">
+            <div class="card text-center">
+                <div style="font-size: 2rem; color: #6366f1;">
+                    <i class="fas fa-chalkboard"></i>
+                </div>
+                <h3 style="font-size: 1.5rem; margin: 0.5rem 0;">{{ student.current_class }}</h3>
+                <p style="color: #64748b;">Ma Classe</p>
+            </div>
+        </div>
+        
+        <div class="col-12 col-md-6 col-lg-3 mb-4">
+            <div class="card text-center">
+                <div style="font-size: 2rem; color: #10b981;">
+                    <i class="fas fa-clipboard-check"></i>
+                </div>
+                <h3 style="font-size: 1.5rem; margin: 0.5rem 0;">{{ attendance_summary|default:"0" }}</h3>
+                <p style="color: #64748b;">Jours Présent Ce Mois</p>
+            </div>
+        </div>
+        
+        <div class="col-12 col-md-6 col-lg-3 mb-4">
+            <div class="card text-center">
+                <div style="font-size: 2rem; color: #ec4899;">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <h3 style="font-size: 1.5rem; margin: 0.5rem 0;">{{ recent_assessments|length }}</h3>
+                <p style="color: #64748b;">Évaluations Récentes</p>
+            </div>
+        </div>
+        
+        <div class="col-12 col-md-6 col-lg-3 mb-4">
+            <div class="card text-center">
+                <div style="font-size: 2rem; color: #f59e0b;">
+                    <i class="fas fa-trophy"></i>
+                </div>
+                <h3 style="font-size: 1.5rem; margin: 0.5rem 0;">N/A</h3>
+                <p style="color: #64748b;">Classement</p>
+            </div>
+        </div>
+    </div>
+    
+    {% elif user_profile.user_type == 'teacher' and teacher %}
+    <div class="row">
+        <div class="col-12 col-md-6 col-lg-4 mb-4">
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-chalkboard-teacher"></i> Mes Classes</h3>
+                <div class="card-body">
+                    <p style="font-size: 2rem; color: #6366f1; margin: 0;">{{ classes|length }}</p>
+                    <p style="color: #64748b; margin: 0;">classes assignées</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-12 col-md-6 col-lg-4 mb-4">
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-book"></i> Mes Matières</h3>
+                <div class="card-body">
+                    <p style="font-size: 2rem; color: #10b981; margin: 0;">{{ subjects|length }}</p>
+                    <p style="color: #64748b; margin: 0;">matières enseignées</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-12 col-md-6 col-lg-4 mb-4">
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-users"></i> Étudiants</h3>
+                <div class="card-body">
+                    <p style="font-size: 2rem; color: #ec4899; margin: 0;">N/A</p>
+                    <p style="color: #64748b; margin: 0;">étudiants au total</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    {% elif user_profile.user_type == 'parent' and parent %}
+    <div class="row">
+        <div class="col-12 mb-4">
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-child"></i> Mes Enfants</h3>
+                <div class="card-body">
+                    {% if children %}
+                    <ul style="list-style: none; padding: 0;">
+                        {% for child in children %}
+                        <li style="padding: 0.5rem 0; border-bottom: 1px solid #e2e8f0;">
+                            <strong>{{ child.get_full_name }}</strong> - {{ child.current_class }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p style="color: #64748b;">Aucun enfant enregistré</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    {% else %}
+    <div class="row">
+        <div class="col-12 mb-4">
+            <div class="card text-center">
+                <div style="font-size: 3rem; color: #6366f1; margin-bottom: 1rem;">
+                    <i class="fas fa-home"></i>
+                </div>
+                <h3>Bienvenue sur votre tableau de bord!</h3>
+                <p style="color: #64748b;">
+                    Sélectionnez une section dans le menu pour commencer.
+                </p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Actions Rapides -->
+    <div class="card">
+        <h3 class="card-title"><i class="fas fa-bolt"></i> Actions Rapides</h3>
+        <div class="card-body">
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <a href="{% url 'accounts:profile' %}" class="btn btn-primary">
+                    <i class="fas fa-user-edit"></i> Modifier le Profil
+                </a>
+                <a href="{% url 'timetable:timetable_list' %}" class="btn btn-secondary">
+                    <i class="fas fa-calendar"></i> Voir l'Emploi du Temps
+                </a>
+                <a href="{% url 'library:book_list' %}" class="btn btn-success">
+                    <i class="fas fa-book-open"></i> Bibliothèque
+                </a>
+                <a href="{% url 'communication:inbox' %}" class="btn btn-info">
+                    <i class="fas fa-envelope"></i> Messages
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

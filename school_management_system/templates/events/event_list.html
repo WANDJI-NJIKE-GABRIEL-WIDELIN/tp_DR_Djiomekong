@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+
+{% block title %}Calendrier des Événements{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="far fa-calendar-alt"></i> Calendrier Scolaire</h1>
+    {% if user.profile.user_type == 'admin' or user.profile.user_type == 'teacher' or user.is_superuser %}
+    <a href="{% url 'events:create_event' %}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Nouvel Événement
+    </a>
+    {% endif %}
+</div>
+
+<div class="filter-bar">
+    <form method="get" class="filter-form">
+        <select name="type" onchange="this.form.submit()">
+            <option value="">Tous les types</option>
+            {% for key, value in event_types %}
+            <option value="{{ key }}" {% if selected_type == key %}selected{% endif %}>{{ value }}</option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+<div class="events-container">
+    <div class="upcoming-events">
+        <h2><i class="fas fa-clock"></i> À Venir</h2>
+        {% if events %}
+            <div class="events-grid">
+                {% for event in events %}
+                <div class="card event-card type-{{ event.event_type }}">
+                    <div class="event-date">
+                        <span class="day">{{ event.start_date|date:"d" }}</span>
+                        <span class="month">{{ event.start_date|date:"M" }}</span>
+                    </div>
+                    <div class="event-info">
+                        <div class="event-meta">
+                            <span class="badge badge-{{ event.event_type }}">{{ event.get_event_type_display }}</span>
+                            <span class="time"><i class="far fa-clock"></i> {{ event.start_time|time:"H:i" }}</span>
+                        </div>
+                        <h3><a href="{% url 'events:event_detail' event.id %}">{{ event.event_title }}</a></h3>
+                        <p class="venue"><i class="fas fa-map-marker-alt"></i> {{ event.venue }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <p>Aucun événement à venir.</p>
+            </div>
+        {% endif %}
+    </div>
+    
+    <div class="past-events-sidebar">
+        <h3><i class="fas fa-history"></i> Récents</h3>
+        {% if past_events %}
+            <ul class="past-events-list">
+                {% for event in past_events %}
+                <li>
+                    <a href="{% url 'events:event_detail' event.id %}">
+                        <span class="date">{{ event.start_date|date:"d/m" }}</span>
+                        <span class="title">{{ event.event_title }}</span>
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-muted">Aucun événement passé.</p>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+
+.filter-bar { margin-bottom: 2rem; }
+.filter-form select { padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; min-width: 200px; }
+
+.events-container { display: grid; grid-template-columns: 1fr 300px; gap: 2rem; }
+
+.events-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
+
+.event-card { display: flex; padding: 0; overflow: hidden; border-left: 4px solid #ddd; transition: transform 0.2s; }
+.event-card:hover { transform: translateY(-3px); box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+
+.type-academic { border-left-color: #2196F3; }
+.type-sports { border-left-color: #4CAF50; }
+.type-cultural { border-left-color: #9C27B0; }
+.type-holiday { border-left-color: #F44336; }
+.type-meeting { border-left-color: #FF9800; }
+.type-exam { border-left-color: #607D8B; }
+
+.event-date { background: #f9f9f9; padding: 1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 80px; border-right: 1px solid #eee; }
+.event-date .day { font-size: 1.8rem; font-weight: bold; color: #333; line-height: 1; }
+.event-date .month { font-size: 0.9rem; text-transform: uppercase; color: #666; margin-top: 0.2rem; }
+
+.event-info { padding: 1rem; flex: 1; }
+.event-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; font-size: 0.8rem; }
+.event-info h3 { margin: 0 0 0.5rem 0; font-size: 1.1rem; }
+.event-info h3 a { color: #333; text-decoration: none; }
+.venue { color: #666; font-size: 0.9rem; margin: 0; }
+
+.badge { padding: 0.2rem 0.4rem; border-radius: 3px; font-weight: 600; font-size: 0.7rem; text-transform: uppercase; background: #eee; color: #555; }
+
+.past-events-sidebar { background: white; padding: 1.5rem; border-radius: 8px; border: 1px solid #eee; height: fit-content; }
+.past-events-sidebar h3 { margin-top: 0; font-size: 1.1rem; border-bottom: 1px solid #eee; padding-bottom: 0.5rem; margin-bottom: 1rem; }
+.past-events-list { list-style: none; padding: 0; margin: 0; }
+.past-events-list li { margin-bottom: 0.75rem; }
+.past-events-list a { display: flex; gap: 0.75rem; text-decoration: none; color: #555; align-items: center; }
+.past-events-list a:hover { color: #2196F3; }
+.past-events-list .date { font-weight: 600; color: #888; font-size: 0.9rem; }
+
+.empty-state { padding: 2rem; text-align: center; color: #999; background: white; border-radius: 8px; }
+
+@media (max-width: 768px) {
+    .events-container { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}

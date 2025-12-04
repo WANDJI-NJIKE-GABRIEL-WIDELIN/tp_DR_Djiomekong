@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ book.title }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'library:book_list' %}"><i class="fas fa-book"></i> Bibliothèque</a>
+    <span>/</span>
+    <span>Détail</span>
+</div>
+
+<div class="book-detail-container">
+    <div class="card book-detail-card">
+        <div class="book-detail-header">
+            <div class="cover-large">
+                {% if book.cover_image %}
+                <img src="{{ book.cover_image.url }}" alt="{{ book.title }}">
+                {% else %}
+                <div class="no-cover-large">
+                    <i class="fas fa-book fa-5x"></i>
+                </div>
+                {% endif %}
+            </div>
+            <div class="info-large">
+                <h1>{{ book.title }}</h1>
+                <p class="author-large">par {{ book.author }}</p>
+                
+                <div class="status-badge {% if book.available_copies > 0 %}available{% else %}unavailable{% endif %}">
+                    {% if book.available_copies > 0 %}
+                    <i class="fas fa-check-circle"></i> Disponible ({{ book.available_copies }} / {{ book.total_copies }})
+                    {% else %}
+                    <i class="fas fa-times-circle"></i> Indisponible
+                    {% endif %}
+                </div>
+                
+                <div class="meta-grid">
+                    <div class="meta-item">
+                        <span class="label">ISBN</span>
+                        <span class="value">{{ book.isbn }}</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="label">Catégorie</span>
+                        <span class="value">{{ book.get_category_display }}</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="label">Éditeur</span>
+                        <span class="value">{{ book.publisher }} ({{ book.publication_year }})</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="label">Pages</span>
+                        <span class="value">{{ book.pages }}</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="label">Rayon</span>
+                        <span class="value">{{ book.shelf_number }}</span>
+                    </div>
+                </div>
+                
+                {% if user.profile.user_type == 'admin' or user.profile.user_type == 'librarian' or user.is_superuser %}
+                <div class="actions-large">
+                    <a href="{% url 'library:issue_book' %}?book={{ book.id }}" class="btn btn-primary {% if book.available_copies < 1 %}disabled{% endif %}">
+                        <i class="fas fa-hand-holding-book"></i> Emprunter
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="book-description">
+            <h3>Description</h3>
+            <p>{{ book.description|default:"Aucune description disponible."|linebreaks }}</p>
+        </div>
+        
+        {% if active_issues and (user.profile.user_type == 'admin' or user.profile.user_type == 'librarian' or user.is_superuser) %}
+        <div class="active-loans">
+            <h3>Emprunts en cours</h3>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Emprunteur</th>
+                        <th>Date d'emprunt</th>
+                        <th>Date de retour prévue</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for issue in active_issues %}
+                    <tr>
+                        <td>{{ issue.borrower.get_full_name }}</td>
+                        <td>{{ issue.issue_date|date:"d/m/Y" }}</td>
+                        <td>{{ issue.due_date|date:"d/m/Y" }}</td>
+                        <td>
+                            <a href="{% url 'library:return_book' issue.id %}" class="btn btn-sm btn-outline">Retourner</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.book-detail-container { max-width: 900px; margin: 0 auto; }
+.book-detail-card { padding: 2rem; }
+
+.book-detail-header { display: flex; gap: 2rem; margin-bottom: 2rem; }
+.cover-large { width: 250px; flex-shrink: 0; }
+.cover-large img { width: 100%; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+.no-cover-large { width: 100%; height: 350px; background: #f5f5f5; display: flex; align-items: center; justify-content: center; color: #ccc; border-radius: 8px; }
+
+.info-large { flex: 1; }
+.info-large h1 { margin: 0 0 0.5rem 0; font-size: 2rem; }
+.author-large { font-size: 1.2rem; color: #666; margin-bottom: 1.5rem; }
+
+.status-badge { display: inline-block; padding: 0.5rem 1rem; border-radius: 20px; font-weight: 600; margin-bottom: 2rem; }
+.status-badge.available { background: #e8f5e9; color: #2e7d32; }
+.status-badge.unavailable { background: #ffebee; color: #c62828; }
+
+.meta-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-bottom: 2rem; }
+.meta-item { display: flex; flex-direction: column; }
+.meta-item .label { font-size: 0.85rem; color: #888; text-transform: uppercase; }
+.meta-item .value { font-weight: 500; }
+
+.book-description { border-top: 1px solid #eee; padding-top: 1.5rem; margin-bottom: 2rem; }
+.book-description h3 { margin-top: 0; }
+
+.active-loans { border-top: 1px solid #eee; padding-top: 1.5rem; }
+.table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+.table th, .table td { padding: 0.75rem; text-align: left; border-bottom: 1px solid #eee; }
+.table th { font-weight: 600; color: #555; }
+
+.btn.disabled { opacity: 0.6; pointer-events: none; }
+
+@media (max-width: 768px) {
+    .book-detail-header { flex-direction: column; }
+    .cover-large { width: 100%; max-width: 250px; margin: 0 auto; }
+}
+</style>
+{% endblock %}

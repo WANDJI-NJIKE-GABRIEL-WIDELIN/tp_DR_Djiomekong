@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ message.subject }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'communication:inbox' %}"><i class="fas fa-envelope"></i> Messagerie</a>
+    <span>/</span>
+    <span>Lecture</span>
+</div>
+
+<div class="message-detail-container">
+    <div class="card message-full">
+        <div class="message-header">
+            <div class="subject-line">
+                <h1>{{ message.subject }}</h1>
+                {% if message.priority == 'urgent' or message.priority == 'high' %}
+                <span class="badge badge-urgent">{{ message.get_priority_display }}</span>
+                {% endif %}
+            </div>
+            
+            <div class="meta-info">
+                <div class="sender-info">
+                    <div class="avatar-circle">{{ message.sender.first_name|first }}{{ message.sender.last_name|first }}</div>
+                    <div class="details">
+                        <span class="name">{{ message.sender.get_full_name }}</span>
+                        <span class="role">De: {{ message.sender.email }}</span>
+                    </div>
+                </div>
+                <div class="date-info">
+                    {{ message.sent_date|date:"d F Y à H:i" }}
+                </div>
+            </div>
+        </div>
+        
+        <div class="message-body">
+            {{ message.content|linebreaks }}
+        </div>
+        
+        <div class="message-actions">
+            <a href="{% url 'communication:inbox' %}" class="btn btn-outline">
+                <i class="fas fa-arrow-left"></i> Retour
+            </a>
+            <a href="{% url 'communication:compose_message' %}?receiver={{ message.sender.id }}&subject=Re: {{ message.subject }}" class="btn btn-primary">
+                <i class="fas fa-reply"></i> Répondre
+            </a>
+        </div>
+    </div>
+</div>
+
+<style>
+.message-detail-container { max-width: 800px; margin: 0 auto; }
+.message-full { padding: 2rem; }
+
+.message-header { border-bottom: 1px solid #eee; padding-bottom: 1.5rem; margin-bottom: 2rem; }
+.subject-line { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+.subject-line h1 { margin: 0; font-size: 1.8rem; }
+
+.meta-info { display: flex; justify-content: space-between; align-items: center; }
+.sender-info { display: flex; align-items: center; gap: 1rem; }
+.avatar-circle { width: 48px; height: 48px; background: #e3f2fd; color: #1976d2; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2rem; }
+.details { display: flex; flex-direction: column; }
+.details .name { font-weight: 600; font-size: 1.1rem; }
+.details .role { color: #666; font-size: 0.9rem; }
+.date-info { color: #666; }
+
+.message-body { font-size: 1.1rem; line-height: 1.6; color: #333; margin-bottom: 3rem; min-height: 200px; }
+
+.message-actions { display: flex; gap: 1rem; border-top: 1px solid #eee; padding-top: 1.5rem; }
+
+.badge { padding: 0.25rem 0.5rem; border-radius: 4px; font-weight: 600; font-size: 0.85rem; text-transform: uppercase; }
+.badge-urgent { background: #ffebee; color: #c62828; }
+</style>
+{% endblock %}

@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+
+{% block title %}Nouvelle Inscription{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'academic:enrollment_list' %}"><i class="fas fa-user-graduate"></i> Inscriptions</a>
+    <span>/</span>
+    <span>Nouvelle Inscription</span>
+</div>
+
+<div class="form-container">
+    <div class="card">
+        <h1><i class="fas fa-user-plus"></i> Inscrire un Étudiant</h1>
+        
+        <form method="post" class="form">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="student">Étudiant *</label>
+                <select name="student" id="student" class="form-control" required>
+                    <option value="">Sélectionner un étudiant</option>
+                    {% for student in students %}
+                    <option value="{{ student.id }}">
+                        {{ student.get_full_name }} - {{ student.user_profile.user.email }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="class_name">Classe *</label>
+                <select name="class_name" id="class_name" class="form-control" required>
+                    <option value="">Sélectionner une classe</option>
+                    {% for class in classes %}
+                    <option value="{{ class.id }}" 
+                            data-capacity="{{ class.class_capacity }}"
+                            data-current="{{ class.enrollments.count }}">
+                        {{ class.class_name }} - Section {{ class.section }} 
+                        ({{ class.get_student_count }}/{{ class.class_capacity }})
+                    </option>
+                    {% endfor %}
+                </select>
+                <small class="form-help" id="capacity-warning"></small>
+            </div>
+            
+            <div class="form-group">
+                <label for="academic_year">Année Académique *</label>
+                <input type="text" name="academic_year" id="academic_year" class="form-control" 
+                       value="2024-2025" required>
+            </div>
+            
+            <div class="alert-info" style="margin-top: 1rem; padding: 1rem; background: #e3f2fd; border-radius: 4px;">
+                <i class="fas fa-info-circle"></i>
+                <strong>Information:</strong> L'inscription sera active par défaut. Assurez-vous que l'étudiant n'est pas déjà inscrit dans cette classe pour l'année académique sélectionnée.
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> Inscrire l'Étudiant
+                </button>
+                <a href="{% url 'academic:enrollment_list' %}" class="btn btn-outline">
+                    <i class="fas fa-times"></i> Annuler
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.form-container {
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 1.5rem;
+}
+
+.form-group label {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: #333;
+}
+
+.form-control {
+    padding: 0.75rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 1rem;
+    transition: border-color 0.2s;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #2196F3;
+    box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.1);
+}
+
+.form-help {
+    display: block;
+    margin-top: 0.25rem;
+    color: #666;
+    font-size: 0.875rem;
+}
+
+.form-help.warning {
+    color: #f57c00;
+    font-weight: 600;
+}
+
+.form-actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #eee;
+}
+
+.alert-info {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+}
+
+.alert-info i {
+    color: #2196F3;
+    margin-top: 0.25rem;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const classSelect = document.getElementById('class_name');
+    const capacityWarning = document.getElementById('capacity-warning');
+    
+    classSelect.addEventListener('change', function() {
+        const selectedOption = this.options[this.selectedIndex];
+        if (selectedOption.value) {
+            const capacity = parseInt(selectedOption.dataset.capacity);
+            const current = parseInt(selectedOption.dataset.current);
+            
+            if (current >= capacity) {
+                capacityWarning.textContent = '⚠️ Cette classe a atteint sa capacité maximale!';
+                capacityWarning.classList.add('warning');
+            } else if (current >= capacity * 0.9) {
+                capacityWarning.textContent = `⚠️ Attention: Il ne reste que ${capacity - current} place(s) disponible(s).`;
+                capacityWarning.classList.add('warning');
+            } else {
+                capacityWarning.textContent = `✓ Places disponibles: ${capacity - current}/${capacity}`;
+                capacityWarning.classList.remove('warning');
+            }
+        } else {
+            capacityWarning.textContent = '';
+            capacityWarning.classList.remove('warning');
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block title %}Annuaire du Personnel{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-users"></i> Annuaire du Personnel</h1>
+    {% if user.is_superuser %}
+    <div class="header-actions">
+        <a href="#" class="btn btn-primary"><i class="fas fa-user-plus"></i> Ajouter un Membre</a>
+    </div>
+    {% endif %}
+</div>
+
+<div class="staff-grid">
+    <!-- Enseignants -->
+    <div class="section-header">
+        <h2>Enseignants ({{ teachers.count }})</h2>
+    </div>
+    <div class="grid-container">
+        {% for teacher in teachers %}
+        <div class="staff-card">
+            <div class="staff-avatar">
+                {% if teacher.profile_picture %}
+                <img src="{{ teacher.profile_picture.url }}" alt="{{ teacher.get_full_name }}">
+                {% else %}
+                <div class="placeholder"><i class="fas fa-chalkboard-teacher"></i></div>
+                {% endif %}
+            </div>
+            <div class="staff-info">
+                <h3>{{ teacher.get_full_name }}</h3>
+                <p class="role">Enseignant</p>
+                <p class="subject"><i class="fas fa-book"></i> {{ teacher.subject_specialization }}</p>
+                <p class="contact"><i class="fas fa-envelope"></i> {{ teacher.user_profile.user.email }}</p>
+                <p class="phone"><i class="fas fa-phone"></i> {{ teacher.phone_number }}</p>
+            </div>
+        </div>
+        {% empty %}
+        <p class="text-muted">Aucun enseignant enregistré.</p>
+        {% endfor %}
+    </div>
+
+    <!-- Staff Administratif -->
+    <div class="section-header mt-4">
+        <h2>Personnel Administratif ({{ staff_members.count }})</h2>
+    </div>
+    <div class="grid-container">
+        {% for staff in staff_members %}
+        <div class="staff-card">
+            <div class="staff-avatar">
+                <div class="placeholder bg-orange"><i class="fas fa-user-tie"></i></div>
+            </div>
+            <div class="staff-info">
+                <h3>{{ staff.user_profile.user.get_full_name }}</h3>
+                <p class="role">{{ staff.designation }}</p>
+                <p class="dept"><i class="fas fa-building"></i> {{ staff.department }}</p>
+                <p class="contact"><i class="fas fa-envelope"></i> {{ staff.user_profile.user.email }}</p>
+            </div>
+        </div>
+        {% empty %}
+        <p class="text-muted">Aucun personnel administratif enregistré.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+.section-header { border-bottom: 2px solid #eee; padding-bottom: 0.5rem; margin-bottom: 1.5rem; }
+.section-header h2 { margin: 0; color: #555; font-size: 1.2rem; }
+
+.grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
+
+.staff-card { background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.05); display: flex; align-items: center; padding: 1rem; gap: 1rem; border: 1px solid #eee; }
+.staff-avatar { width: 80px; height: 80px; border-radius: 50%; overflow: hidden; flex-shrink: 0; }
+.staff-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.placeholder { width: 100%; height: 100%; background: #2196F3; display: flex; align-items: center; justify-content: center; color: white; font-size: 2rem; }
+.bg-orange { background: #FF9800; }
+
+.staff-info h3 { margin: 0 0 0.2rem 0; font-size: 1.1rem; color: #333; }
+.role { color: #2196F3; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.5rem; text-transform: uppercase; }
+.staff-info p { margin: 0 0 0.2rem 0; color: #666; font-size: 0.9rem; }
+.staff-info i { width: 20px; text-align: center; color: #999; }
+</style>
+{% endblock %}

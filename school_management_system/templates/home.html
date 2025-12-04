@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Accueil - École Excellence{% endblock %}
+
+{% block content %}
+<div class="fade-in-scale">
+    <!-- Hero Section -->
+    <section class="hero" style="
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.9) 0%, rgba(79, 70, 229, 0.9) 100%),
+                    url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwMCIgaGVpZ2h0PSIxMDAwIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxkZWZzPjxwYXR0ZXJuIGlkPSJncmlkIiB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHBhdHRlcm5Vbml0cz0idXNlclNwYWNlT25Vc2UiPjxwYXRoIGQ9Ik0gNDAgMCBMIDAgMCAwIDQwIiBmaWxsPSJub25lIiBzdHJva2U9InJnYmEoMjU1LDI1NSwyNTUsMC4xKSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyaWQpIi8+PC9zdmc+');
+        text-align: center;
+        padding: 4rem 0;
+        border-radius: 1rem;
+        margin-bottom: 3rem;
+        color: white;
+    ">
+        <h1 style="font-size: 3rem; margin-bottom: 1rem;">
+            <i class="fas fa-graduation-cap"></i> École Excellence
+        </h1>
+        <p style="font-size: 1.25rem; opacity: 0.9; max-width: 600px; margin: 0 auto 2rem;">
+            Système de gestion scolaire moderne pour une éducation de qualité supérieure
+        </p>
+        
+        {% if not user.is_authenticated %}
+        <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+            <a href="{% url 'accounts:login' %}" class="btn btn-outline" style="border-color: white; color: white;">
+                <i class="fas fa-sign-in-alt"></i> Connexion
+            </a>
+            <a href="{% url 'accounts:register' %}" class="btn" style="background: white; color: #6366f1;">
+                <i class="fas fa-user-plus"></i> S'inscrire
+            </a>
+        </div>
+        {% else %}
+        <a href="{% url 'accounts:dashboard' %}" class="btn" style="background: white; color: #6366f1;">
+            <i class="fas fa-tachometer-alt"></i> Tableau de Bord
+        </a>
+        {% endif %}
+    </section>
+
+    <!-- Features Section -->
+    <section class="mb-5">
+        <h2 class="text-center mb-4">Fonctionnalités Principales</h2>
+        <div class="row">
+            <div class="col-12 col-md-6 col-lg-4 mb-4 animate-on-scroll">
+                <div class="card">
+                    <div style="font-size: 3rem; color: #6366f1; margin-bottom: 1rem;">
+                        <i class="fas fa-users-class"></i>
+                    </div>
+                    <h3 class="card-title" style="font-size: 1.25rem;">Gestion des Classes</h3>
+                    <p class="card-body">
+                        Organisez et gérez efficacement les classes, les sections et les inscriptions des étudiants.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-lg-4 mb-4 animate-on-scroll">
+                <div class="card">
+                    <div style="font-size: 3rem; color: #ec4899; margin-bottom: 1rem;">
+                        <i class="fas fa-clipboard-check"></i>
+                    </div>
+                    <h3 class="card-title" style="font-size: 1.25rem;">Suivi des Présences</h3>
+                    <p class="card-body">
+                        Enregistrez et suivez les présences des étudiants et du personnel en temps réel.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-lg-4 mb-4 animate-on-scroll">
+                <div class="card">
+                    <div style="font-size: 3rem; color: #10b981; margin-bottom: 1rem;">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <h3 class="card-title" style="font-size: 1.25rem;">Évaluations</h3>
+                    <p class="card-body">
+                        Gérez les notes, générez des bulletins et analysez les performances académiques.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-lg-4 mb-4 animate-on-scroll">
+                <div class="card">
+                    <div style="font-size: 3rem; color: #f59e0b; margin-bottom: 1rem;">
+                        <i class="fas fa-calendar-alt"></i>
+                    </div>
+                    <h3 class="card-title" style="font-size: 1.25rem;">Emploi du Temps</h3>
+                    <p class="card-body">
+                        Créez et consultez les emplois du temps pour les classes et les enseignants.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-lg-4 mb-4 animate-on-scroll">
+                <div class="card">
+                    <div style="font-size: 3rem; color: #3b82f6; margin-bottom: 1rem;">
+                        <i class="fas fa-book-reader"></i>
+                    </div>
+                    <h3 class="card-title" style="font-size: 1.25rem;">Bibliothèque</h3>
+                    <p class="card-body">
+                        Gérez les livres, les emprunts et les réservations de la bibliothèque scolaire.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-lg-4 mb-4 animate-on-scroll">
+                <div class="card">
+                    <div style="font-size: 3rem; color: #8b5cf6; margin-bottom: 1rem;">
+                        <i class="fas fa-chart-pie"></i>
+                    </div>
+                    <h3 class="card-title" style="font-size: 1.25rem;">Analytics</h3>
+                    <p class="card-body">
+                        Visualisez des statistiques et des rapports détaillés sur toutes les activités scolaires.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Statistics Section (if user is authenticated) -->
+    {% if user.is_authenticated %}
+    <section class="mb-5">
+        <h2 class="text-center mb-4">Statistiques Rapides</h2>
+        <div class="row">
+            <div class="col-12 col-sm-6 col-lg-3 mb-4">
+                <div class="card text-center">
+                    <div style="font-size: 2.5rem; color: #6366f1; margin-bottom: 0.5rem;">
+                        <i class="fas fa-user-graduate"></i>
+                    </div>
+                    <h4 style="font-size: 2rem; color: #6366f1; margin-bottom: 0.5rem;">1,250</h4>
+                    <p style="color: #64748b;">Étudiants</p>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-lg-3 mb-4">
+                <div class="card text-center">
+                    <div style="font-size: 2.5rem; color: #ec4899; margin-bottom: 0.5rem;">
+                        <i class="fas fa-chalkboard-teacher"></i>
+                    </div>
+                    <h4 style="font-size: 2rem; color: #ec4899; margin-bottom: 0.5rem;">85</h4>
+                    <p style="color: #64748b;">Enseignants</p>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-lg-3 mb-4">
+                <div class="card text-center">
+                    <div style="font-size: 2.5rem; color: #10b981; margin-bottom: 0.5rem;">
+                        <i class="fas fa-chalkboard"></i>
+                    </div>
+                    <h4 style="font-size: 2rem; color: #10b981; margin-bottom: 0.5rem;">42</h4>
+                    <p style="color: #64748b;">Classes</p>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-lg-3 mb-4">
+                <div class="card text-center">
+                    <div style="font-size: 2.5rem; color: #f59e0b; margin-bottom: 0.5rem;">
+                        <i class="fas fa-book"></i>
+                    </div>
+                    <h4 style="font-size: 2rem; color: #f59e0b; margin-bottom: 0.5rem;">3,500</h4>
+                    <p style="color: #64748b;">Livres</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- CTA Section -->
+    <section class="text-center" style="
+        background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+        padding: 3rem 2rem;
+        border-radius: 1rem;
+    ">
+        <h2 style="margin-bottom: 1rem;">Prêt à commencer ?</h2>
+        <p style="font-size: 1.125rem; color: #64748b; margin-bottom: 2rem; max-width: 600px; margin-left: auto; margin-right: auto;">
+            Rejoignez notre système de gestion scolaire moderne et profitez d'une expérience éducative améliorée.
+        </p>
+        {% if not user.is_authenticated %}
+        <a href="{% url 'accounts:register' %}" class="btn btn-primary">
+            <i class="fas fa-rocket"></i> Commencer Maintenant
+        </a>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

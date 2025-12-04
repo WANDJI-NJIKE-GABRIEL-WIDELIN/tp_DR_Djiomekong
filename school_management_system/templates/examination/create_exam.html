@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block title %}Créer un Examen{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'examination:exam_list' %}"><i class="fas fa-file-signature"></i> Examens</a>
+    <span>/</span>
+    <span>Créer</span>
+</div>
+
+<div class="form-container">
+    <div class="card">
+        <h1><i class="fas fa-plus-circle"></i> Créer un Nouvel Examen</h1>
+        
+        <form method="post" class="form">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="exam_name">Nom de l'Examen *</label>
+                <input type="text" name="exam_name" id="exam_name" class="form-control" placeholder="Ex: Examen Final 2024" required>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="exam_type">Type *</label>
+                    <select name="exam_type" id="exam_type" class="form-control" required>
+                        {% for key, value in exam_types %}
+                        <option value="{{ key }}">{{ value }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="term">Trimestre *</label>
+                    <select name="term" id="term" class="form-control" required>
+                        <option value="1">Trimestre 1</option>
+                        <option value="2">Trimestre 2</option>
+                        <option value="3">Trimestre 3</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="start_date">Date de Début *</label>
+                    <input type="date" name="start_date" id="start_date" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="end_date">Date de Fin *</label>
+                    <input type="date" name="end_date" id="end_date" class="form-control" required>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="total_marks">Total des Points *</label>
+                    <input type="number" name="total_marks" id="total_marks" class="form-control" value="100" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="passing_marks">Points pour Valider *</label>
+                    <input type="number" name="passing_marks" id="passing_marks" class="form-control" value="50" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="academic_year">Année Académique</label>
+                <input type="text" name="academic_year" id="academic_year" class="form-control" value="2024-2025">
+            </div>
+            
+            <div class="form-group">
+                <label for="instructions">Instructions</label>
+                <textarea name="instructions" id="instructions" class="form-control" rows="4" placeholder="Instructions générales pour les étudiants..."></textarea>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fas fa-save"></i> Créer l'Examen
+                </button>
+                <a href="{% url 'examination:exam_list' %}" class="btn btn-outline">
+                    <i class="fas fa-times"></i> Annuler
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.form-container {
+    max-width: 700px;
+    margin: 0 auto;
+}
+
+.breadcrumb {
+    margin-bottom: 1.5rem;
+}
+
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+}
+
+.form-control {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 1rem;
+}
+
+.form-actions {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #eee;
+}
+</style>
+{% endblock %}

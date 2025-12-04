@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block title %}Ajouter une Épreuve{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'examination:exam_list' %}">Examens</a>
+    <span>/</span>
+    <a href="{% url 'examination:exam_schedule_list' exam.id %}">{{ exam.exam_name }}</a>
+    <span>/</span>
+    <span>Ajouter Épreuve</span>
+</div>
+
+<div class="form-container">
+    <div class="card">
+        <h1><i class="fas fa-clock"></i> Planifier une Épreuve</h1>
+        
+        <form method="post" class="form">
+            {% csrf_token %}
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="class">Classe *</label>
+                    <select name="class" id="class" class="form-control" required>
+                        <option value="">Sélectionner une classe</option>
+                        {% for class in classes %}
+                        <option value="{{ class.id }}">{{ class.class_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="subject">Matière *</label>
+                    <select name="subject" id="subject" class="form-control" required>
+                        <option value="">Sélectionner une matière</option>
+                        {% for subject in subjects %}
+                        <option value="{{ subject.id }}">{{ subject.subject_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="exam_date">Date *</label>
+                    <input type="date" name="exam_date" id="exam_date" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="duration">Durée (minutes) *</label>
+                    <input type="number" name="duration" id="duration" class="form-control" value="90" required>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="start_time">Heure de Début *</label>
+                    <input type="time" name="start_time" id="start_time" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="end_time">Heure de Fin *</label>
+                    <input type="time" name="end_time" id="end_time" class="form-control" required>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="maximum_marks">Note Max *</label>
+                    <input type="number" name="maximum_marks" id="maximum_marks" class="form-control" value="100" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="minimum_marks">Note Min (Validation) *</label>
+                    <input type="number" name="minimum_marks" id="minimum_marks" class="form-control" value="50" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="question_paper_code">Code Sujet (Optionnel)</label>
+                <input type="text" name="question_paper_code" id="question_paper_code" class="form-control" placeholder="Ex: MATH-101-A">
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fas fa-save"></i> Ajouter au Planning
+                </button>
+                <a href="{% url 'examination:exam_schedule_list' exam.id %}" class="btn btn-outline">
+                    <i class="fas fa-times"></i> Annuler
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.form-container { max-width: 700px; margin: 0 auto; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.form-group { margin-bottom: 1.5rem; }
+.form-control { width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 4px; }
+.form-actions { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #eee; display: flex; gap: 1rem; }
+</style>
+{% endblock %}

@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - École Excellence{% endblock %}
+
+{% block extra_css %}
+<style>
+    .kpi-card {
+        background: white;
+        border-radius: 1rem;
+        padding: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        transition: transform 0.2s;
+    }
+    .kpi-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .kpi-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin: 0.5rem 0;
+    }
+    .kpi-label {
+        color: #64748b;
+        font-size: 0.95rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    .alert-box {
+        border-left: 4px solid;
+        padding: 1rem 1.5rem;
+        margin-bottom: 1rem;
+        border-radius: 0.5rem;
+        background: white;
+    }
+    .alert-danger { border-color: #dc2626; background: #fee; }
+    .alert-warning { border-color: #f59e0b; background: #fef3cd; }
+    .alert-success { border-color: #10b981; background: #d1fae5; }
+    
+    .recommendation-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 1rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    .priority-high { background: #fee; color: #dc2626; }
+    .priority-medium { background: #fef3cd; color: #d97706; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-4" style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color: white; padding: 2rem; border-radius: 1rem;">
+        <h1><i class="fas fa-chart-pie"></i> Analytics & Business Intelligence</h1>
+        <p style="opacity: 0.9; margin: 0;">Tableau de bord stratégique pour la prise de décision</p>
+    </div>
+
+    <!-- KPIs Stratégiques -->
+    <div class="row mb-4">
+        <div class="col-12 col-sm-6 col-lg-3 mb-3">
+            <div class="kpi-card" style="border-top: 4px solid #6366f1;">
+                <div class="kpi-label"><i class="fas fa-users"></i> Effectif Total</div>
+                <div class="kpi-value" style="color: #6366f1;">{{ total_students }}</div>
+                <small style="color: {% if student_growth > 0 %}#10b981{% elif student_growth < 0 %}#dc2626{% else %}#64748b{% endif %};">
+                    {% if student_growth > 0 %}↑{% elif student_growth < 0 %}↓{% else %}→{% endif %} {{ student_growth }}% vs mois dernier
+                </small>
+            </div>
+        </div>
+        
+        <div class="col-12 col-sm-6 col-lg-3 mb-3">
+            <div class="kpi-card" style="border-top: 4px solid #10b981;">
+                <div class="kpi-label"><i class="fas fa-clipboard-check"></i> Taux de Présence</div>
+                <div class="kpi-value" style="color: {% if attendance_rate >= 85 %}#10b981{% elif attendance_rate >= 75 %}#f59e0b{% else %}#dc2626{% endif %};">
+                    {{ attendance_rate }}%
+                </div>
+                <small style="color: #64748b;">30 derniers jours</small>
+            </div>
+        </div>
+        
+        <div class="col-12 col-sm-6 col-lg-3 mb-3">
+            <div class="kpi-card" style="border-top: 4px solid #f59e0b;">
+                <div class="kpi-label"><i class="fas fa-graduation-cap"></i> Taux de Réussite</div>
+                <div class="kpi-value" style="color: {% if success_rate >= 75 %}#10b981{% elif success_rate >= 60 %}#f59e0b{% else %}#dc2626{% endif %};">
+                    {{ success_rate }}%
+                </div>
+                <small style="color: #64748b;">Performance académique</small>
+            </div>
+        </div>
+        
+        <div class="col-12 col-sm-6 col-lg-3 mb-3">
+            <div class="kpi-card" style="border-top: 4px solid #8b5cf6;">
+                <div class="kpi-label"><i class="fas fa-building"></i> Occupation</div>
+                <div class="kpi-value" style="color: {% if occupation_rate >= 95 %}#dc2626{% elif occupation_rate >= 80 %}#10b981{% else %}#f59e0b{% endif %};">
+                    {{ occupation_rate }}%
+                </div>
+                <small style="color: #64748b;">Capacité utilisée</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alertes Critiques -->
+    {% if alerts %}
+    <div class="card mb-4">
+        <h3 class="card-title"><i class="fas fa-exclamation-triangle"></i> Alertes & Actions Prioritaires</h3>
+        <div class="card-body">
+            {% for alert in alerts %}
+            <div class="alert-box alert-{{ alert.type }}">
+                <div style="display: flex; align-items: start;">
+                    <i class="fas fa-{{ alert.icon }}" style="font-size: 1.5rem; margin-right: 1rem; opacity: 0.8;"></i>
+                    <div style="flex: 1;">
+                        <h4 style="margin: 0 0 0.5rem; font-size: 1.1rem;">{{ alert.title }}</h4>
+                        <p style="margin: 0 0 0.5rem;">{{ alert.message }}</p>
+                        <strong>Action recommandée:</strong> {{ alert.action }}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Recommandations -->
+    {% if recommendations %}
+    <div class="card mb-4">
+        <h3 class="card-title"><i class="fas fa-lightbulb"></i> Recommandations Stratégiques</h3>
+        <div class="card-body">
+            {% for rec in recommendations %}
+            <div style="border-left: 3px solid #6366f1; padding: 1rem; margin-bottom: 1rem; background: #f8f9fa; border-radius: 0.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+                    <strong style="color: #1e293b;">{{ rec.category }}: {{ rec.suggestion }}</strong>
+                    <span class="recommendation-badge priority-{{ rec.priority }}">{{ rec.priority|upper }}</span>
+                </div>
+                <p style="margin: 0; color: #475569;">{{ rec.detail }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Graphiques -->
+    <div class="row">
+        <div class="col-12 col-lg-6 mb-4">
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-chart-bar"></i> Répartition par Classe</h3>
+                <div class="card-body">
+                    <canvas id="classChart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-12 col-lg-6 mb-4">
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-chart-line"></i> Tendance Admissions (6 mois)</h3>
+                <div class="card-body">
+                    <canvas id="admissionChart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation vers autres rapports -->
+    <div class="card">
+        <h3 class="card-title"><i class="fas fa-file-alt"></i> Rapports & Outils BI</h3>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-12 col-md-6 mb-3">
+                    <h5 style="color: #64748b; font-size: 0.9rem; text-transform: uppercase; margin-bottom: 1rem;">Rapports Détaillés</h5>
+                    <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                        <a href="{% url 'analytics:academic_performance' %}" class="btn btn-primary">
+                            <i class="fas fa-book"></i> Performance Académique
+                        </a>
+                        <a href="{% url 'analytics:attendance_stats' %}" class="btn btn-success">
+                            <i class="fas fa-clipboard-check"></i> Statistiques Présence
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="col-12 col-md-6 mb-3">
+                    <h5 style="color: #64748b; font-size: 0.9rem; text-transform: uppercase; margin-bottom: 1rem;">Business Intelligence</h5>
+                    <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                        <a href="{% url 'analytics:predictive_analytics' %}" class="btn" style="background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%); color: white;">
+                            <i class="fas fa-crystal-ball"></i> Analytics Prédictive
+                        </a>
+                        <a href="{% url 'analytics:alerts_center' %}" class="btn" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white;">
+                            <i class="fas fa-bell"></i> Centre d'Alertes
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <hr style="margin: 1.5rem 0; border-color: #e2e8f0;">
+            
+            <div>
+                <h5 style="color: #64748b; font-size: 0.9rem; text-transform: uppercase; margin-bottom: 1rem;">Exports</h5>
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <a href="{% url 'analytics:export_report' 'academic' %}" class="btn btn-outline">
+                        <i class="fas fa-download"></i> Export Performance
+                    </a>
+                    <a href="{% url 'analytics:export_report' 'attendance' %}" class="btn btn-outline">
+                        <i class="fas fa-download"></i> Export Présence
+                    </a>
+                    <a href="{% url 'analytics:export_report' 'enrollment' %}" class="btn btn-outline">
+                        <i class="fas fa-download"></i> Export Effectifs
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    // Graphique répartition par classe
+    const classCtx = document.getElementById('classChart').getContext('2d');
+    new Chart(classCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ class_labels|safe }},
+            datasets: [{
+                label: 'Nombre d\'élèves',
+                data: {{ class_data|safe }},
+                backgroundColor: 'rgba(99, 102, 241, 0.8)',
+                borderColor: 'rgba(99, 102, 241, 1)',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 5 }
+                }
+            }
+        }
+    });
+
+    // Graphique tendance admissions
+    const admissionCtx = document.getElementById('admissionChart').getContext('2d');
+    new Chart(admissionCtx, {
+        type: 'line',
+        data: {
+            labels: {{ admission_labels|safe }},
+            datasets: [{
+                label: 'Nouvelles admissions',
+                data: {{ admission_data|safe }},
+                borderColor: 'rgba(16, 185, 129, 1)',
+                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 2 }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}
